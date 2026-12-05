@@ -3,7 +3,13 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./copy": "./src/copy.ts",
     "./errors": "./src/errors.ts",
-    "./format": "./src/format.ts"
+    "./format": "./src/format.ts",
+    "./schemas": "./src/schemas.ts"
+  },
+  "dependencies": {
+    "@app/config": "*",
+    "zod": "4.6.7"
   }
 }

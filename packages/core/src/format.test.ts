@@ -16,7 +16,7 @@ describe("format", () => {
 
 describe("errors", () => {
   it("falls back to the unknown sentence", () => {
-    expect(sentenceFor("NotAuthorized")).toBe("This wallet is not allowed to do that.");
+    expect(sentenceFor("TooSoon")).toBe("One call per room every 10 minutes.");
     expect(sentenceFor("SomethingNew")).toBe("Something went wrong. Nothing was sent.");
   });
 });

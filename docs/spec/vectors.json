@@ -1,0 +1,359 @@
+{
+  "lock_min_s": 900,
+  "lock_frac_bps": 1000,
+  "q_min": 200,
+  "q_max": 9800,
+  "vectors": [
+    {
+      "name": "never posts",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [],
+        "posts": [],
+        "outcome_bps": 10000
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 13500000,
+        "c2": 67500000000,
+        "d1": 0,
+        "d2": 0,
+        "s": 0
+      },
+      "exact": "0/1"
+    },
+    {
+      "name": "copies the market at every tick",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [[600, 6000], [1200, 7000]],
+        "posts": [[0, 5000], [600, 6000], [1200, 7000]],
+        "outcome_bps": 10000
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 17100000,
+        "c2": 110100000000,
+        "d1": 0,
+        "d2": 0,
+        "s": 0
+      },
+      "exact": "0/1"
+    },
+    {
+      "name": "70% from open, flat market, YES",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [],
+        "posts": [[0, 7000]],
+        "outcome_bps": 10000
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 13500000,
+        "c2": 67500000000,
+        "d1": -5400000,
+        "d2": -64800000000,
+        "s": 16000000
+      },
+      "exact": "4/25"
+    },
+    {
+      "name": "70% from open, flat market, NO",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [],
+        "posts": [[0, 7000]],
+        "outcome_bps": 0
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 13500000,
+        "c2": 67500000000,
+        "d1": -5400000,
+        "d2": -64800000000,
+        "s": -24000000
+      },
+      "exact": "-6/25"
+    },
+    {
+      "name": "first post late (90% of window)",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [],
+        "posts": [[2430, 9000]],
+        "outcome_bps": 10000
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 13500000,
+        "c2": 67500000000,
+        "d1": -1080000,
+        "d2": -15120000000,
+        "s": 2400000
+      },
+      "exact": "3/125"
+    },
+    {
+      "name": "three steps, flat market",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [],
+        "posts": [[0, 6000], [600, 7500], [1200, 4000]],
+        "outcome_bps": 0
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 13500000,
+        "c2": 67500000000,
+        "d1": -600000,
+        "d2": -11850000000,
+        "s": -4388888
+      },
+      "exact": "-79/1800"
+    },
+    {
+      "name": "market moves between posts",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [[300, 5500], [900, 6500], [1500, 8000]],
+        "posts": [[60, 7000], [1200, 9000]],
+        "outcome_bps": 10000
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 18300000,
+        "c2": 127800000000,
+        "d1": -3480000,
+        "d2": -51060000000,
+        "s": 6866666
+      },
+      "exact": "103/1500"
+    },
+    {
+      "name": "100% clamps to 98%",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [],
+        "posts": [[0, 10000]],
+        "outcome_bps": 10000
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 13500000,
+        "c2": 67500000000,
+        "d1": -12960000,
+        "d2": -191808000000,
+        "s": 24960000
+      },
+      "exact": "156/625"
+    },
+    {
+      "name": "0% clamps to 2%, wrong side",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [],
+        "posts": [[0, 0]],
+        "outcome_bps": 10000
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 13500000,
+        "c2": 67500000000,
+        "d1": 12960000,
+        "d2": 67392000000,
+        "s": -71040000
+      },
+      "exact": "-444/625"
+    },
+    {
+      "name": "last post 1 s before lock",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [],
+        "posts": [[0, 5000], [2699, 9800]],
+        "outcome_bps": 10000
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 13500000,
+        "c2": 67500000000,
+        "d1": -4800,
+        "d2": -71040000,
+        "s": 9244
+      },
+      "exact": "13/140625"
+    },
+    {
+      "name": "keeper silent: market held flat",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [[60, 8000]],
+        "posts": [[120, 2000]],
+        "outcome_bps": 0
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 21420000,
+        "c2": 170460000000,
+        "d1": 15480000,
+        "d2": 154800000000,
+        "s": 57333333
+      },
+      "exact": "43/75"
+    },
+    {
+      "name": "negative score truncates toward zero",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5001,
+        "ticks": [],
+        "posts": [[1, 5002]],
+        "outcome_bps": 0
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 13502700,
+        "c2": 67527002700,
+        "d1": -2699,
+        "d2": -26998097,
+        "s": -9999
+      },
+      "exact": "-26998097/270000000000"
+    },
+    {
+      "name": "half payout (y = 0.5)",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 3600,
+        "created_ts": -600,
+        "first_m": 5000,
+        "ticks": [],
+        "posts": [[0, 9000]],
+        "outcome_bps": 5000
+      },
+      "expected": {
+        "lock_ts": 2700,
+        "t": 2700,
+        "c1": 13500000,
+        "c2": 67500000000,
+        "d1": -10800000,
+        "d2": -151200000000,
+        "s": -16000000
+      },
+      "exact": "-4/25"
+    },
+    {
+      "name": "24 h room, ticks every hour",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 86400,
+        "created_ts": 0,
+        "first_m": 5000,
+        "ticks": [
+          [3600, 5150],
+          [7200, 5300],
+          [10800, 5450],
+          [14400, 5600],
+          [18000, 5750],
+          [21600, 5900],
+          [25200, 6050],
+          [28800, 6200],
+          [32400, 6350],
+          [36000, 6500],
+          [39600, 6650],
+          [43200, 6800],
+          [46800, 6950],
+          [50400, 7100],
+          [54000, 7250],
+          [57600, 7400],
+          [61200, 7550],
+          [64800, 7700],
+          [68400, 7850],
+          [72000, 8000]
+        ],
+        "posts": [[3600, 6000], [21600, 8000], [64800, 9500]],
+        "outcome_bps": 10000
+      },
+      "expected": {
+        "lock_ts": 77760,
+        "t": 77760,
+        "c1": 508680000,
+        "c2": 3394710000000,
+        "d1": -86040000,
+        "d2": -1277730000000,
+        "s": 5697916
+      },
+      "exact": "547/9600"
+    },
+    {
+      "name": "7-day room at extremes (overflow bound)",
+      "input": {
+        "open_ts": 0,
+        "close_ts": 604800,
+        "created_ts": 0,
+        "first_m": 9999,
+        "ticks": [],
+        "posts": [[0, 200]],
+        "outcome_bps": 0
+      },
+      "expected": {
+        "lock_ts": 544320,
+        "t": 544320,
+        "c1": 5442655680,
+        "c2": 54421114144320,
+        "d1": 5333791680,
+        "d2": 54399341344320,
+        "s": 99940001
+      },
+      "exact": "99940001/100000000"
+    }
+  ]
+}
