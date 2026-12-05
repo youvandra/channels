@@ -1,0 +1,3 @@
+[resolver]
+# The SBF toolchain ships an older cargo; pick crate versions it can read.
+incompatible-rust-versions = "fallback"

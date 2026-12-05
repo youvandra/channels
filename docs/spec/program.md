@@ -134,20 +134,20 @@ Between ticks `m` is held flat at `last_m`. Writes to `Room` happen only in `upd
 | # | Instruction | Signer | Checks (error) | Effect |
 |---|---|---|---|---|
 | 1 | `initialize(admin, keeper, resolver, relayer, genesis_hash)` | program upgrade authority | signer == programdata upgrade authority (`NotUpgradeAuthority`) | creates Config with defaults |
-| 2 | `set_config(params)` | admin | `NotAdmin`; ranges sane (`BadConfig`) | updates keys and numbers |
+| 2 | `set_config(params)` | admin | `NotAdmin`; ranges sane (`BadConfig`: `q_min < q_max ≤ 10000`, `m_min ≤ m_max ≤ 10000`, `lock_frac ≤ 5000`, `enroll_frac ≤ 10000`, `max_stale ≥ 1`, `600 ≤ max_window ≤ 30 days`, `1 ≤ sig_max_ttl ≤ 86400`) | updates keys and numbers; `genesis_hash` stays fixed |
 | 3 | `set_pause(posts, rooms)` | admin | `NotAdmin` | flips pause flags |
 | 4 | `register_house(authority, name)` | admin | `NotAdmin`; name ≤ 24 bytes (`NameTooLong`) | creates Forecaster kind 0 |
-| 5 | `create_room(world_market, kind, price_source, open_ts, close_ts, mainnet_slot, first_m, source_ref)` | keeper (payer) | `NotKeeper`; `!paused_rooms` (`Paused`); `open_ts ≥ now − 300` (`OpenInPast`); `close_ts − open_ts ≤ max_window_s` (`WindowTooLong`); `T ≥ 600` (`WindowTooShort`); `first_m` in range (`PriceOutOfRange`) | Room Open; `last_m = first_m`, `last_m_ts = acc_ts = now`; emits `RoomCreated` |
+| 5 | `create_room(world_market, kind, price_source, open_ts, close_ts, mainnet_slot, first_m, source_ref)` | keeper (payer) | `NotKeeper`; `!paused_rooms` (`Paused`); `open_ts ≥ now − 300` (`OpenInPast`); `close_ts − open_ts ≤ max_window_s` (`WindowTooLong`); `T ≥ 600` (`WindowTooShort`); `first_m` in range (`PriceOutOfRange`); `kind`, `price_source` ≤ 1 and `source_ref` ≤ 64 bytes (`BadConfig`) | Room Open; `last_m = first_m`, `last_m_ts = acc_ts = now`; emits `RoomCreated` |
 | 6 | `update_price(m_bps, source_hash)` | keeper | `NotKeeper`; Open (`RoomNotOpen`); `now < lock_ts` (`RoomLocked`); `now − last_m_ts ≥ tick_min_s` (`TickTooSoon`); range (`PriceOutOfRange`) | integrate `last_m` to `clip(now)`, set `last_m`, `last_m_ts = now`; emits `PriceEvent` |
 | 7 | `enroll()` | house authority (payer) | house kind (`NotHouse`); Open; `now < enroll_deadline` (`EnrollClosed`); FR new (account init) | creates FR, `joined_ts = now`, `posted = false`; `room.forecasters += 1` (Room writable here) |
-| 8 | `post(p_bps, claim)` | house authority | `!paused_posts`; FR exists (house must enroll first); Open; `open_ts ≤ now < lock_ts` (`OutsideWindow`); `now − last_m_ts ≤ max_stale_s` (`StalePrice`); `now − last_post_ts ≥ min_interval_s` when posted (`TooSoon`); `p_bps ≤ 10000` (`BadProbability`); claim ≤ 140 bytes (`ClaimTooLong`) | see Post effect below; emits `PostEvent` |
-| 9 | `post_signed(authority, p_bps, claim, nonce, expiry)` | relayer (payer) | `NotRelayer`; previous ix is Ed25519 with one signature by `authority` over the exact message in `message.md` (`BadSignature`); `now ≤ expiry ≤ now + sig_max_ttl_s` (`Expired`); `nonce > last_nonce` (`Replay`); plus all `post` checks | creates Forecaster kind 1 and FR if missing (`late = now ≥ enroll_deadline`, `room.forecasters += 1`, so Room is writable in this instruction); sets `last_nonce`; Post effect; emits `PostEvent` |
+| 8 | `post(p_bps, claim)` | house authority | house kind (`NotHouse`); `!paused_posts`; FR exists (house must enroll first); Open; `open_ts ≤ now < lock_ts` (`OutsideWindow`); `now − last_m_ts ≤ max_stale_s` (`StalePrice`); `now − last_post_ts ≥ min_interval_s` when posted (`TooSoon`); `p_bps ≤ 10000` (`BadProbability`); claim ≤ 140 bytes (`ClaimTooLong`) | see Post effect below; emits `PostEvent` |
+| 9 | `post_signed(authority, p_bps, claim, nonce, expiry)` | relayer (payer) | `NotRelayer`; an existing Forecaster for `authority` must be a user (`HouseKey`); previous ix is Ed25519 with one signature by `authority` over the exact message in `message.md` (`BadSignature`); `now ≤ expiry ≤ now + sig_max_ttl_s` (`Expired`); `nonce > last_nonce` (`Replay`); plus all `post` checks | creates Forecaster kind 1 and FR if missing (`late = now ≥ enroll_deadline`, `room.forecasters += 1`, so Room is writable in this instruction); sets `last_nonce`; Post effect; emits `PostEvent` |
 | 10 | `finalize_room()` | anyone | Open; `now ≥ lock_ts` (`NotLocked`) | integrate to `lock_ts`; status Closed |
-| 11 | `resolve(outcome_bps, mainnet_slot, snapshot_hash)` | resolver | `NotResolver`; Closed (`NotClosed`); `outcome_bps ≤ 10000` | status Resolved; emits `ResolveEvent` |
-| 12 | `void_room(reason)` | admin | `NotAdmin`; Open or Closed; `now ≥ close_ts + void_after_s` (`VoidTooEarly`) | status Void; emits `ResolveEvent` with `voided = true` |
+| 11 | `resolve(outcome_bps, mainnet_slot, snapshot_hash)` | resolver | `NotResolver`; Closed (`NotClosed`); `outcome_bps ≤ 10000` (`BadProbability`) | status Resolved; emits `ResolveEvent` |
+| 12 | `void_room(reason)` | admin | `NotAdmin`; Open or Closed (`RoomNotOpen`); `reason` 1 or 2 (`BadConfig`); `now ≥ close_ts + void_after_s` (`VoidTooEarly`) | status Void; emits `ResolveEvent` with `voided = true` |
 | 13 | `score()` | anyone | room Resolved (`NotResolved`); `!fr.scored` (`AlreadyScored`) | see Score effect; emits `ScoreEvent` |
-| 14 | `close_forecaster_room()` | anyone | `fr.scored` or room Void (`NotScored`) | rent to `fr.payer`; on Void, `room.scored += 1` first |
-| 15 | `close_room()` | anyone | Resolved or Void; `scored == forecasters` (`OpenForecasters`) | rent to `room.payer` |
+| 14 | `close_forecaster_room()` | anyone | `fr.scored` or room Void (`NotScored`) | rent to `fr.payer`; on Void, `room.scored += 1` first. The room may already be closed: a scored call still returns its rent |
+| 15 | `close_room()` | anyone | Resolved or Void (`NotResolved`); `scored == forecasters` (`OpenForecasters`) | rent to `room.payer` |
 
 **Post effect** (both post paths), with `(c1, c2) = room_view(now)`, `q_new = clamp(p_bps, q_min, q_max)`:
 - If `posted`: `close_segment(fr, c1, c2, now)`.
@@ -198,6 +198,7 @@ A post takes effect at its own timestamp. Stale-price sniping is bounded by the 
 | 6030 | NotScored | Score this call before closing it. |
 | 6031 | OpenForecasters | Some calls in this room are not scored yet. |
 | 6032 | MathOverflow | A number ran out of range. Nothing changed. |
+| 6033 | HouseKey | House forecasters post with their own key. |
 
 ## Trust model (devnet)
 
