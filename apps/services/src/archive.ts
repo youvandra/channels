@@ -70,3 +70,29 @@ export function archiveSnapshot(
   );
   return { path, hash };
 }
+
+export type ResolveTx = { worldMarket: string; signature: string; slot: number; body: string };
+
+/**
+ * When World already closed the market account, the resolver reads the outcome from World's
+ * resolve transaction instead. That getTransaction response is saved as
+ * `archive/<room>/<sha256>.json`; its hash is the room's `snapshot_hash`, and the meta file names
+ * the signature so anyone can fetch the same transaction from mainnet.
+ */
+export function archiveResolveTx(
+  room: string,
+  t: ResolveTx,
+  dir = env.DATA_DIR,
+): { path: string; hash: Buffer } {
+  const folder = join(dir, "archive", room);
+  mkdirSync(folder, { recursive: true });
+  const bytes = Buffer.from(t.body);
+  const hash = sha256(bytes);
+  const path = join(folder, `${hash.toString("hex")}.json`);
+  writeFileSync(path, bytes);
+  writeFileSync(
+    join(folder, `${hash.toString("hex")}.meta.json`),
+    `${JSON.stringify({ worldMarket: t.worldMarket, slot: t.slot, signature: t.signature, source: "resolve-tx" })}\n`,
+  );
+  return { path, hash };
+}

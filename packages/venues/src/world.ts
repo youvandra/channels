@@ -2,7 +2,7 @@
 import { venues } from "@app/config/constants";
 import { type Connection, PublicKey } from "@solana/web3.js";
 import { z } from "zod";
-import { getJson } from "./http";
+import { getJson, rpcCall } from "./http";
 
 /** Byte offsets in a 320-byte World market account (notes from SP1, checked on 10+ markets). */
 export const WORLD_LAYOUT = {
@@ -122,4 +122,95 @@ export async function readWorldMetadata(uri: string): Promise<WorldMetadata> {
 export function leagueFromImage(image: string | undefined): string | null {
   const m = image?.match(/^https:\/\/m\.world\.xyz\/([a-z0-9]+)\//);
   return m?.[1] ? m[1].toUpperCase() : null;
+}
+
+export function unbase58(s: string): Uint8Array {
+  let n = 0n;
+  for (const c of s) {
+    const v = ALPHABET.indexOf(c);
+    if (v < 0) throw new Error(`not base58: ${c}`);
+    n = n * 58n + BigInt(v);
+  }
+  const bytes: number[] = [];
+  while (n > 0n) {
+    bytes.unshift(Number(n % 256n));
+    n /= 256n;
+  }
+  for (const c of s) {
+    if (c !== "1") break;
+    bytes.unshift(0);
+  }
+  return Uint8Array.from(bytes);
+}
+
+/** The parts of a `getTransaction` (encoding "json") result the resolve event needs. */
+export type RpcTx = {
+  slot: number;
+  transaction: { message: { accountKeys: string[] } };
+  meta: {
+    err: unknown;
+    loadedAddresses?: { writable: string[]; readonly: string[] };
+    innerInstructions?: { index: number; instructions: { programIdIndex: number; data: string }[] }[] | null;
+  } | null;
+} | null;
+
+const EVENT_PREFIX = Buffer.from(venues.worldEventTag + venues.worldResolveEvent, "hex");
+
+/**
+ * World's resolve event for `market` in one transaction: the YES payout in bps, or null. Only an
+ * inner instruction run by the World program counts; emit_cpi lets nobody else write it.
+ */
+export function resolveEventIn(tx: RpcTx, market: string): number | null {
+  if (!tx?.meta || tx.meta.err) return null;
+  const keys = [
+    ...tx.transaction.message.accountKeys,
+    ...(tx.meta.loadedAddresses?.writable ?? []),
+    ...(tx.meta.loadedAddresses?.readonly ?? []),
+  ];
+  for (const group of tx.meta.innerInstructions ?? []) {
+    for (const ix of group.instructions) {
+      if (keys[ix.programIdIndex] !== venues.worldProgram) continue;
+      const d = Buffer.from(unbase58(ix.data));
+      if (d.length < 50 || !d.subarray(0, 16).equals(EVENT_PREFIX)) continue;
+      if (base58(d.subarray(16, 48)) !== market) continue;
+      return d.readUInt16LE(48);
+    }
+  }
+  return null;
+}
+
+export type WorldResolution = {
+  worldMarket: string;
+  payoutBps: number;
+  signature: string;
+  slot: number;
+  /** The getTransaction response, byte for byte: archived, and its sha256 is the snapshot hash. */
+  body: string;
+};
+
+/**
+ * The outcome of a World market from its transaction history: World closes a market account a
+ * minute or two after it resolves, so a resolver that missed the account reads it here instead.
+ * Newest first; the resolve comes before the redemptions and the close, so a few dozen reads.
+ */
+export async function readWorldResolution(
+  rpcUrl: string,
+  market: string,
+  limit = 100,
+): Promise<WorldResolution | null> {
+  const sigs = await rpcCall<{ signature: string; err: unknown }[]>(rpcUrl, "getSignaturesForAddress", [
+    market,
+    { limit },
+  ]);
+  for (const s of sigs.json ?? []) {
+    if (s.err) continue;
+    const tx = await rpcCall<RpcTx>(rpcUrl, "getTransaction", [
+      s.signature,
+      { encoding: "json", maxSupportedTransactionVersion: 0, commitment: "finalized" },
+    ]);
+    const payoutBps = resolveEventIn(tx.json, market);
+    if (payoutBps !== null && tx.json)
+      return { worldMarket: market, payoutBps, signature: s.signature, slot: tx.json.slot, body: tx.body };
+  }
+  return null;
 }

@@ -1,13 +1,16 @@
 // Resolver: every 30 s, for each Closed room, read its World market on mainnet. Once World has
 // resolved it, archive the account bytes and post `resolve` with World's YES payout, the
-// mainnet slot of the read and the sha256 of those bytes.
+// mainnet slot of the read and the sha256 of those bytes. World closes a market account a minute
+// or two after resolving it; if the account is already gone, the outcome comes from World's
+// resolve transaction instead, and that transaction is what gets archived and hashed.
 //   bun src/resolver.ts [--once] [--minutes N]
 import { keeper as keeperCfg } from "@app/config/constants";
 import { type RoomAccount, RoomStatus } from "@app/sdk";
+import { readWorldResolution } from "@app/venues";
 import type { PublicKey } from "@solana/web3.js";
-import { archiveSnapshot } from "./archive";
+import { archiveResolveTx, archiveSnapshot } from "./archive";
 import { clientFor, send } from "./chain";
-import { loadKey, mainnet } from "./env";
+import { env, loadKey, mainnet } from "./env";
 import { outcomeOf } from "./lifecycle";
 import { guarded, log, retried, runLoop } from "./loop";
 
@@ -20,10 +23,19 @@ async function resolveRoom(room: PublicKey, r: RoomAccount): Promise<void> {
   const worldMarket = r.worldMarket.toBase58();
   const { context, value } = await retried(() => conn.getAccountInfoAndContext(r.worldMarket));
   if (!value) {
-    // Nothing to resolve from: only an admin void (after close + void_after_s) ends this room.
-    if (!gone.has(worldMarket))
-      log(`no World market ${worldMarket} for ${room.toBase58()}: needs an admin void`);
-    gone.add(worldMarket);
+    if (gone.has(worldMarket)) return;
+    const r = await retried(() => readWorldResolution(env.MAINNET_RPC, worldMarket));
+    if (!r) {
+      // No account and no resolve event: only an admin void (after close + void_after_s) ends it.
+      log(`no World market ${worldMarket} and no resolve event for ${room.toBase58()}: needs an admin void`);
+      gone.add(worldMarket);
+      return;
+    }
+    if (r.payoutBps > 10_000) throw new Error(`${worldMarket} payout ${r.payoutBps} bps is out of range`);
+    const snap = archiveResolveTx(room.toBase58(), r);
+    const ix = await client.resolve(signer.publicKey, room, r.payoutBps, BigInt(r.slot), snap.hash);
+    const sig = await send(client, [ix], signer);
+    log(`resolve ${room.toBase58()} y=${r.payoutBps} slot=${r.slot} from tx ${r.signature} ${sig}`);
     return;
   }
   const outcome = outcomeOf(value.data, worldMarket);

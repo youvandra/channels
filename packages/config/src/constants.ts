@@ -75,6 +75,11 @@ export const venues = {
   worldProgram: "prediCtPZCttYMvm2W3PtxmMxLmT1dtN7riU6Cxh6tM",
   worldMarketBytes: 320,
   worldMarketDiscriminator: "dbbed53700e3c69a",
+  // World emits its resolve event through Anchor emit_cpi: an inner instruction to itself whose
+  // data is [event tag][event discriminator][market pubkey][YES payout u16 LE] (SP1 follow-up,
+  // checked on 6 markets, both outcomes, 5 Dec 2026).
+  worldEventTag: "e445a52e51cb9a1d",
+  worldResolveEvent: "7e4928eeee5135f1",
   worldMetadataHost: "https://m.world.xyz",
   kalshiApi: "https://api.elections.kalshi.com/trade-api/v2",
   kalshiSeries: ["KXNFLSPREAD", "KXNFLTOTAL", "KXNBASPREAD", "KXNBATOTAL", "KXNHLSPREAD", "KXNHLTOTAL"],
