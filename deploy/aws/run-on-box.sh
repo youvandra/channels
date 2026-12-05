@@ -11,7 +11,9 @@ export AWS_REGION=${AWS_REGION:-us-east-1} AWS_PAGER=""
 
 exports=""
 for kv in "$@"; do exports+="export $(printf '%q' "${kv%%=*}")=$(printf '%q' "${kv#*=}")"$'\n'; done
-params=$(jq -n --arg s "${exports}$(cat "$SCRIPT")" '{commands: [$s], executionTimeout: ["3600"]}')
+# AWS-RunShellScript runs its commands with sh (dash on Ubuntu), so hand the script to bash.
+body=$(printf '%s%s\n' "$exports" "$(cat "$SCRIPT")" | base64 | tr -d '\n')
+params=$(jq -n --arg s "echo $body | base64 -d | bash" '{commands: [$s], executionTimeout: ["3600"]}')
 
 CMD=$(aws ssm send-command --instance-ids "$ID" --document-name AWS-RunShellScript \
   --comment "noyna: $(basename "$SCRIPT")" --parameters "$params" --timeout-seconds 600 \
