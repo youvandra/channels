@@ -8,6 +8,6 @@ Status: in development on Solana devnet.
 
 ```bash
 cp .env.example .env
-npm install
-npm run dev
+bun install
+bun run dev
 ```

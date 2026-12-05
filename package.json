@@ -7,8 +7,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w apps/web",
-    "build": "npm run build -w apps/web",
+    "dev": "bun run --filter @app/web dev",
+    "build": "bun run --filter @app/web build",
     "typecheck": "tsc -b",
     "lint": "biome check .",
     "format": "biome check --write .",
@@ -17,7 +17,7 @@
     "guard:tokens": "node scripts/check-design-tokens.mjs apps/web/src",
     "guard:dupes": "jscpd apps/web/src packages/core/src packages/config/src --min-tokens 60 --threshold 3 --ignore \"**/*.test.*\" --silent",
     "guard:dead": "knip",
-    "verify": "npm run lint && npm run typecheck && npm run test && npm run guard:tokens && npm run guard:dupes && npm run build"
+    "verify": "bun run lint && bun run typecheck && bun run test && bun run guard:tokens && bun run guard:dupes && bun run build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.4",
@@ -26,5 +26,6 @@
     "knip": "6.44.1",
     "typescript": "7.0.2",
     "vitest": "5.0.5"
-  }
+  },
+  "packageManager": "bun@1.3.14"
 }
