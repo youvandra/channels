@@ -7,4 +7,4 @@ const schema = z.object({
   VITE_SOLANA_CLUSTER: z._default(z.enum(["devnet", "mainnet-beta"]), "devnet"),
 });
 
-export const env = schema.parse(import.meta.env);
+schema.parse(import.meta.env);
