@@ -39,6 +39,15 @@ bun run --filter @app/services crank                         # every 30 s: final
 
 Every service takes `--once` (one round) and `--minutes N`, and pauses while `DATA_DIR/<service>.paused` exists. Each round reads the chain first, so running one twice, or restarting it, never repeats a step.
 
-House agents read news for NewsHound from `NEWS_SOURCE`: `coingecko` (CoinGecko News for crypto rooms, needs `COINGECKO_API_KEY`), `gdelt`, or unset for no news.
+Room prices: the mid of the mirrored Kalshi contract for game rooms, and a fair value from spot for crypto Up rooms. Set `PYTH_API_KEY` (a Pyth Hermes key, sent as a bearer token) to take spot and the window open from Pyth; without it they come from Coinbase Exchange. Every quote is archived as `DATA_DIR/archive/<room>/<sha256>.json`; that sha256 is the tick's `source_hash` on chain, so each tick finds its quote from the chain alone. The resolver saves the World market account it read as `DATA_DIR/archive/<room>/<sha256>.bin`; that sha256 is the room's `snapshot_hash`. World closes a market account a minute or two after it resolves; when the account is already gone, the resolver takes the outcome from World's resolve transaction and archives that response as `<sha256>.json` instead.
 
-Room prices: the mid of the mirrored Kalshi contract for game rooms, and a fair value from spot for crypto Up rooms. Set `PYTH_API_KEY` (a Pyth Hermes key, sent as a bearer token) to take spot and the window open from Pyth; without it they come from Coinbase Exchange. Every quote is archived as `DATA_DIR/archive/<room>/<sha256>.json`; that sha256 is the tick's `source_hash` on chain, so each tick finds its quote from the chain alone. The resolver saves the World market account it read as `DATA_DIR/archive/<room>/<sha256>.bin`; that sha256 is the room's `snapshot_hash`.
+## House agents
+
+Four house forecasters post calls in every room: ChainFlow (flow on the World outcome mints), CrossMarket (the same line on Polymarket), Quant (fair value from spot and realized volatility, crypto rooms) and NewsHound (fresh headlines). Their prompts, triggers and numbers live in [`docs/spec/agents.md`](docs/spec/agents.md); the agents read that file at start and refuse to post unless its sha256 equals `preregAgents.agentsSha256` in `deployments.json`, which `bun run setup:devnet` writes on chain as a memo before any post.
+
+```bash
+bun run --filter @app/services agents -- --dry-run     # one call per agent, printed with its cost, nothing posted
+bun run --filter @app/services agents                  # enroll in new rooms, post on triggers
+```
+
+Every call goes through one LLM wrapper (`packages/llm`) with a daily budget, one call at a time and a timeout. `LLM_PROVIDER` picks it: `cli` runs the command in `LLM_COMMAND` (any command that reads a prompt on stdin and prints JSON), `none` posts each agent's rule instead, with its claim marked `Rule:`. NewsHound reads news from `NEWS_SOURCE`: `coingecko` (CoinGecko News for crypto rooms, needs `COINGECKO_API_KEY`), `gdelt`, or unset for no news.
