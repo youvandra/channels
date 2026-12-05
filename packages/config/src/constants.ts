@@ -63,3 +63,30 @@ export const ops = {
   healthMaxTickAgeS: 120,
   sseHeartbeatS: 15,
 } as const;
+
+// Read-only data sources (docs/spec/program.md, D5 and D6). Mainnet data is read off chain.
+export const venues = {
+  worldProgram: "prediCtPZCttYMvm2W3PtxmMxLmT1dtN7riU6Cxh6tM",
+  worldMarketBytes: 320,
+  worldMarketDiscriminator: "dbbed53700e3c69a",
+  worldMetadataHost: "https://m.world.xyz",
+  kalshiApi: "https://api.elections.kalshi.com/trade-api/v2",
+  kalshiSeries: ["KXNFLSPREAD", "KXNFLTOTAL", "KXNBASPREAD", "KXNBATOTAL", "KXNHLSPREAD", "KXNHLTOTAL"],
+  kalshiMaxSpreadBps: 1000,
+  coinbaseApi: "https://api.exchange.coinbase.com",
+  pythHermesApi: "https://hermes.pyth.network",
+  // Annualized volatility for the Up fair value; reviewed by hand, not fitted live.
+  upVolAnnual: { BTC: 0.5, ETH: 0.65, SOL: 0.8, HYPE: 1.0, XRP: 0.8 },
+  pythFeeds: {
+    BTC: "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+    ETH: "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+    SOL: "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    HYPE: "4279e31cc369bbcc2faf022b382b080e32a8e689ff20fbc530d2a603eb6cd98b",
+    XRP: "ec5d399846a9209f3fe5881d70aae9268c94339ff9817e8d18ff19fa05eea1c8",
+  },
+  gdeltApi: "https://api.gdeltproject.org/api/v2/doc/doc",
+  polymarketGammaApi: "https://gamma-api.polymarket.com",
+  httpTimeoutMs: 15_000,
+} as const;
+
+export type UpAsset = keyof typeof venues.upVolAnnual;

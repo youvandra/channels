@@ -63,7 +63,7 @@ open_ts ─────────── enroll_deadline ───────�
 |---|---|---|
 | world_market | Pubkey | World market account on mainnet |
 | kind | u8 | 0 = control (crypto Up), 1 = main (sports, macro) |
-| price_source | u8 | 0 = Kalshi twin mid, 1 = Pyth fair value |
+| price_source | u8 | 0 = Kalshi twin mid, 1 = spot fair value for crypto Up (Pyth when a Hermes key is set, else Coinbase Exchange spot) |
 | status | u8 | 0 Open, 1 Closed, 2 Resolved, 3 Void |
 | open_ts, lock_ts, close_ts | i64 | |
 | created_slot | u64 | mainnet slot the keeper read when creating |

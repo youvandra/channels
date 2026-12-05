@@ -23,3 +23,15 @@ bun run program:test
 This builds the program and runs the unit tests and the litesvm suite, including every scoring vector in `docs/spec/vectors.json`.
 
 Devnet program: [`2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD`](https://solscan.io/account/2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD?cluster=devnet). Every address lives in `packages/config/src/deployments.json`, written by `bun run setup:devnet`. Devnet takes SBPF v3, so `bun run program:build:devnet` builds the deployed binary into `target/devnet` (platform-tools v1.58); the litesvm suite runs the default build of the same source.
+
+## Services
+
+`apps/services` runs next to the program. Each one reads `packages/config/src/deployments.json` and keys from `KEY_DIR`.
+
+```bash
+bun run --filter @app/services discover                      # World markets that could become rooms (read only)
+bun run --filter @app/services open-rooms -- --control 1 --main 2
+bun run --filter @app/services keeper                        # one price tick per open room every 60 s
+```
+
+Room prices: the mid of the mirrored Kalshi contract for game rooms, and a fair value from spot for crypto Up rooms. Every quote is archived as `DATA_DIR/archive/<room>/<sha256>.json`; that sha256 is the tick's `source_hash` on chain, so each tick finds its quote from the chain alone. Create `DATA_DIR/keeper.paused` to pause ticks.

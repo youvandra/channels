@@ -18,6 +18,17 @@
         "vitest": "5.0.5",
       },
     },
+    "apps/services": {
+      "name": "@app/services",
+      "dependencies": {
+        "@app/config": "*",
+        "@app/sdk": "*",
+        "@app/venues": "*",
+        "@coral-xyz/anchor": "0.31.1",
+        "@solana/web3.js": "1.98.4",
+        "zod": "4.6.7",
+      },
+    },
     "apps/web": {
       "name": "@app/web",
       "dependencies": {
@@ -59,6 +70,14 @@
         "@solana/web3.js": "1.98.4",
       },
     },
+    "packages/venues": {
+      "name": "@app/venues",
+      "dependencies": {
+        "@app/config": "*",
+        "@solana/web3.js": "1.98.4",
+        "zod": "4.6.7",
+      },
+    },
   },
   "packages": {
     "@app/config": ["@app/config@workspace:packages/config"],
@@ -66,6 +85,10 @@
     "@app/core": ["@app/core@workspace:packages/core"],
 
     "@app/sdk": ["@app/sdk@workspace:packages/sdk"],
+
+    "@app/services": ["@app/services@workspace:apps/services"],
+
+    "@app/venues": ["@app/venues@workspace:packages/venues"],
 
     "@app/web": ["@app/web@workspace:apps/web"],
 

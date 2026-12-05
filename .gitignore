@@ -19,3 +19,6 @@ AGENTS.md
 target/
 test-ledger/
 .anchor/
+
+# Service state (registry, quote archive)
+apps/services/data/

@@ -4,7 +4,7 @@ Every event is emitted with `emit_cpi!`, so it lands in inner instructions and s
 
 | Event | Emitted by | Fields |
 |---|---|---|
-| `RoomCreated` | `create_room` | room, world_market, kind u8, price_source u8, open_ts, lock_ts, close_ts, mainnet_slot u64, first_m u16, source_ref String (≤ 64 bytes: Kalshi ticker or Pyth feed id) |
+| `RoomCreated` | `create_room` | room, world_market, kind u8, price_source u8, open_ts, lock_ts, close_ts, mainnet_slot u64, first_m u16, source_ref String (≤ 64 bytes: Kalshi ticker, or `spot:<ASSET>-USD` for crypto Up) |
 | `PriceEvent` | `update_price` | room, ts, m u16, prev_m u16, source_hash [u8; 32] (sha256 of the raw quote JSON the keeper archived) |
 | `PostEvent` | `post`, `post_signed` | room, forecaster, authority, kind u8, via u8 (0 direct, 1 signed), ts, post_index u32, p_raw u16, q u16 (clamped), q_prev u16 (= m when first post), m u16, m_ts i64, claim String (≤ 140 bytes), claim_hash [u8; 32], nonce u64 (0 for direct) |
 | `EnrollEvent` | `enroll`, first `post_signed` | room, forecaster, ts, late bool |
