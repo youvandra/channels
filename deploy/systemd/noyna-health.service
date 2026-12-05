@@ -1,0 +1,7 @@
+# Writes /var/www/noyna/health.json (served at /health).
+[Unit]
+Description=Noyna health file
+
+[Service]
+Type=oneshot
+ExecStart=/opt/noyna/deploy/box/health.sh

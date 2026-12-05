@@ -1,0 +1,27 @@
+# __HOST__ is replaced by bootstrap.sh (an sslip.io name on the Elastic IP, or a domain).
+# Caddy gets and renews the TLS certificate itself.
+__HOST__ {
+	encode zstd gzip
+
+	# Written every minute by noyna-health.timer: {"ok":..., "units":{...}, "at":...}
+	handle /health {
+		root * /var/www/noyna
+		rewrite * /health.json
+		header Cache-Control "no-store"
+		file_server
+	}
+
+	# The API (T10) listens here.
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8787
+	}
+
+	# The site: built files, hashed assets cached for a year.
+	handle {
+		root * /opt/noyna/apps/web/dist
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+}
