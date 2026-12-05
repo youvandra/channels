@@ -266,9 +266,13 @@ async function runJob(job: Job, nowS: number): Promise<void> {
   const house = houses[job.agent];
   const fr = await reader.fetchForecasterRoom(job.room.key, house.publicKey);
   // Houses join only before the enroll deadline; a room they missed is not theirs to post in.
+  // The dry run says why it skips; the live loop skips quietly every round.
+  const skip = (why: string): void => {
+    if (dryRun) log(`${job.agent} ${job.room.entry.title}: no post (${why})`);
+  };
   if (!fr && !dryRun) return;
-  if (fr?.posted && nowS - fr.lastPostTs.toNumber() < 600) return;
-  if (job.room.lockTs - nowS < llmCfg.skipIfLockWithinS) return;
+  if (fr?.posted && nowS - fr.lastPostTs.toNumber() < 600) return skip("posted here under 10 min ago");
+  if (job.room.lockTs - nowS < llmCfg.skipIfLockWithinS) return skip("too close to lock");
   const current = fr?.posted ? fr.q : job.room.m;
   const call = await callFor(job, current);
   if (call.path === "skip") {
