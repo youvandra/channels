@@ -42,6 +42,11 @@ export const keeper = {
 export const relayer = {
   perWalletPerDay: 30,
   perIpPerDay: 300,
+  /** All relayed calls together, per UTC day: 0.05 devnet SOL = about 5,000 calls. */
+  feeCapLamportsPerDay: 50_000_000,
+  /** A wallet whose calls came from an IP that sent calls for more wallets than this in one UTC
+   *  day is left out of the outside-wallet numbers. Its calls still land and are still scored. */
+  sybilWalletsPerIp: 3,
 } as const;
 
 export const llm = {

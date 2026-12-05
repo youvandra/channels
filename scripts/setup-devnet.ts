@@ -212,6 +212,7 @@ async function main(): Promise<void> {
     prereg,
     preregAgents,
     smoke,
+    testWallets: previous.testWallets ?? [],
   };
   writeFileSync(DEPLOYMENTS, `${JSON.stringify(out, null, 2)}\n`);
   console.log(`wrote ${DEPLOYMENTS}`);

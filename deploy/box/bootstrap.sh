@@ -84,6 +84,9 @@ chown noyna:noyna /etc/noyna/keys/*.json && chmod 0600 /etc/noyna/keys/*.json
 } >/etc/noyna/services.env.new
 install -o root -g noyna -m 0640 /etc/noyna/services.env.new /etc/noyna/services.env
 rm /etc/noyna/services.env.new
+# Salt for the relayer's wallet and IP hashes: made once on the box, kept across deploys.
+[ -f /etc/noyna/relay.env ] ||
+  install -o root -g noyna -m 0640 /dev/stdin /etc/noyna/relay.env <<<"RELAY_SALT=$(openssl rand -hex 32)"
 # Rules only until an LLM is set up on the box by hand.
 [ -f /etc/noyna/llm.env ] || install -o root -g noyna -m 0640 /dev/stdin /etc/noyna/llm.env <<<"LLM_PROVIDER=none"
 

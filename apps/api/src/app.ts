@@ -1,17 +1,28 @@
 // Routes (docs/spec/api.md), mounted under /api where Caddy sends them. Every body is checked
-// against its zod schema before it leaves. POST /calls (T11) and /og (T19) come later.
+// against its zod schema before it leaves. POST /calls relays Your Call (relay.ts); /og (T19) comes later.
 import { ops } from "@app/config/constants";
+import { sentenceFor } from "@app/core/errors";
 import * as schemas from "@app/core/schemas";
 import type { Db, LiveEvent } from "@app/db";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import * as q from "./queries";
+import type { Relayer } from "./relay";
 import { ranked, tradeLinksFor } from "./shape";
 
 export type Live = { subscribe(room: string, fn: (e: LiveEvent) => void): () => void };
 
-export type AppDeps = { db: Db; live: Live; now?: () => number; version?: string };
+export type AppDeps = {
+  db: Db;
+  live: Live;
+  now?: () => number;
+  version?: string;
+  /** null: calls are paused (no relayer key or salt on this host). */
+  relayer?: Relayer | null;
+  /** Salt of relay_log hashes, for the sybil filter in /stats. */
+  relaySalt?: string | null;
+};
 
 const roomsQuery = z.object({
   status: z.enum(["open", "closed", "resolved"]).optional(),
@@ -25,7 +36,14 @@ const scoreboardQuery = z.object({
 });
 const address = z.string().min(32).max(44);
 
-export function createApp({ db, live, now = () => Math.floor(Date.now() / 1000), version = "dev" }: AppDeps) {
+export function createApp({
+  db,
+  live,
+  now = () => Math.floor(Date.now() / 1000),
+  version = "dev",
+  relayer = null,
+  relaySalt = null,
+}: AppDeps) {
   const app = new Hono().basePath("/api");
   const ctx = (country: string | undefined): q.Ctx => ({
     db,
@@ -144,7 +162,17 @@ export function createApp({ db, live, now = () => Math.floor(Date.now() / 1000),
 
   app.get("/stats", async (c) => {
     c.header("Cache-Control", "public, max-age=30");
-    return c.json(schemas.stats.parse(await q.stats(db, now())));
+    return c.json(schemas.stats.parse(await q.stats(db, now(), relaySalt)));
+  });
+
+  app.post("/calls", async (c) => {
+    if (!relayer) return c.json({ error: sentenceFor("Paused"), code: "Paused" }, 503);
+    const body = await c.req.json().catch(() => null);
+    // Caddy sets X-Forwarded-For to the client address; direct hits fall back to a fixed key.
+    const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "direct";
+    const r = await relayer.handle(body, ip);
+    if ("signature" in r.body) return c.json(r.body, 200);
+    return c.json({ error: sentenceFor(r.body.error), code: r.body.error }, r.status);
   });
 
   return app;

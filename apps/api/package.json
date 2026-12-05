@@ -9,6 +9,9 @@
     "@app/config": "*",
     "@app/core": "*",
     "@app/db": "*",
+    "@app/sdk": "*",
+    "@coral-xyz/anchor": "0.31.1",
+    "@solana/web3.js": "1.98.4",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.23",
     "zod": "4.6.7"
