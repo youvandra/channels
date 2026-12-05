@@ -1,0 +1,14 @@
+{
+  "name": "@app/sdk",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@app/config": "*",
+    "@coral-xyz/anchor": "0.31.1",
+    "@noble/hashes": "2.4.0",
+    "@solana/web3.js": "1.98.4"
+  }
+}

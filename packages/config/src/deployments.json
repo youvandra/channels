@@ -1,4 +1,34 @@
 {
   "cluster": "devnet",
-  "programs": {}
+  "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "programs": {
+    "channels": "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD"
+  },
+  "config": "5pHsTmgt7CprLkKsveAqV81TBUpAKsYCAgyPFo2Nat8c",
+  "keys": {
+    "upgradeAuthority": "2M2rGsp7WgRsShRt8RyVvTQGhooYsDLLEfEd5FgZsx1K",
+    "admin": "2M2rGsp7WgRsShRt8RyVvTQGhooYsDLLEfEd5FgZsx1K",
+    "keeper": "DTLHJ788eVKQEN84N4m8J9SPhZEosLjM1wZBEjSf2ehL",
+    "resolver": "56dm1DpKq8N44RJjWc2U2quq4epSiRUjNtQ46un2ke2X",
+    "relayer": "5rRdywsHAEKwburSwaTAshyFMx8ssTkk4a5MHufip1SC"
+  },
+  "houses": {
+    "ChainFlow": "58shDXG3H1sSpN7pmAFinpXpQJKwWztGcz2RuohbhV9K",
+    "CrossMarket": "AsxoZCzgNBZaozhbU1LYLHPVujcD3JcMStGb4yJP6ixw",
+    "Quant": "EZLduWH8Xc4SR5ZdVzVd8FkTvZWsfE45QDEZFfmvYzRC",
+    "NewsHound": "GK1E8wGvtYdHeJvdjHzXd6az1VK3yAWdRNUGu2Xb4GZW"
+  },
+  "prereg": {
+    "programId": "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD",
+    "scoringSha256": "23645eba939c03405a456c47cc517c82ca04288bd9784e4b01f0d84ad36ff4d4",
+    "signature": "yGCxDLqheWFnVvmfzFLP6f6bY96rvyFBZE4uXWCMg69UsmfbKRJ3yvQU6vbxQJbeaQ1kF5HDzX88MwuDj9PPma7"
+  },
+  "smoke": {
+    "programId": "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD",
+    "worldMarket": "7WSe4xYPNRtBaXvcmAhhAcW49xyCc3oVEttnnS8ckcXw",
+    "room": "7JBdRKjCMvRUapN4FLFyGq5WDMozxirn82YsEobNz6at",
+    "wallet": "HxzUZDevW7U6x2mJ4z8qeo4NvUeEoLZGd1A8KbFS78Qo",
+    "createRoom": "5AJbqJTuo62iy3iFk66ZTiax4d3673Qi31kDZFHVRJvp4ewRhopagtJCSmHJJQhk9yMeToS9ztUeQGwiMQGRiUrT",
+    "postSigned": "4rYcq9pE3LaRPwxESgdRWSfheRR6zAoni6m4m7qet4KWEENJtVDpWidP9P1R1eztGH38N6vbgqq3SEXmBwr571Mi"
+  }
 }

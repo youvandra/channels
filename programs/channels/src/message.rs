@@ -129,6 +129,23 @@ mod tests {
         assert_eq!((parts[6], parts[7]), ("7", "9"));
     }
 
+    /// Same string as packages/sdk/src/message.test.ts: the SDK and the program agree byte for byte.
+    #[test]
+    fn message_matches_the_sdk_golden() {
+        let claim = "Starting lineup posted; their center is out.";
+        let hash = anchor_lang::solana_program::hash::hash(claim.as_bytes()).to_bytes();
+        let msg = build(
+            &[1u8; 32],
+            &Pubkey::new_from_array([2u8; 32]),
+            &Pubkey::new_from_array([3u8; 32]),
+            6300,
+            &hash,
+            1_765_000_000_000,
+            1_765_000_600,
+        );
+        assert_eq!(String::from_utf8(msg).expect("utf8"), "channels:v1|4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi|8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR|CktRuQ2mttgRGkXJtyksdKHjUdc2C4TgDzyB98oEzy8|6300|5e04f6bf33fce832cc4079aacfa12306ff632db243f5b93abeba6f0a8c8e5d68|1765000000000|1765000600");
+    }
+
     #[test]
     fn parse_rejects_two_signatures_and_foreign_offsets() {
         let mut data = vec![1u8, 0];
