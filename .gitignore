@@ -14,3 +14,8 @@ video/
 # Private planning, never published
 notes/
 AGENTS.md
+
+# Rust and Anchor build output
+target/
+test-ledger/
+.anchor/

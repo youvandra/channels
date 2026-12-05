@@ -14,6 +14,8 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "program:build": "anchor build",
+    "program:test": "anchor build && cargo test -p channels",
     "guard:tokens": "node scripts/check-design-tokens.mjs apps/web/src",
     "guard:dupes": "jscpd apps/web/src packages/core/src packages/config/src --min-tokens 60 --threshold 3 --ignore \"**/*.test.*\" --silent",
     "guard:dead": "knip",

@@ -35,6 +35,7 @@ export const errorSentences = {
   NotScored: "Score this call before closing it.",
   OpenForecasters: "Some calls in this room are not scored yet.",
   MathOverflow: "A number ran out of range. Nothing changed.",
+  HouseKey: "House forecasters post with their own key.",
   RateLimited: "Too many calls from this wallet today. Try again tomorrow.",
   RelayerBusy: "The network is busy. Your call was not sent; try again in a minute.",
   Unknown: "Something went wrong. Nothing was sent.",

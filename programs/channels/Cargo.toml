@@ -1,0 +1,33 @@
+[package]
+name = "channels"
+version = "0.1.0"
+description = "Every call on a live World market, scored on chain against the price at the moment it was made."
+edition = "2021"
+rust-version = "1.84"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "channels"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "=0.31.1", features = ["init-if-needed", "event-cpi"] }
+
+[dev-dependencies]
+litesvm = "0.6.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+solana-sdk = "2.2"
+ed25519-dalek = "1.0.1"
+bincode = "1"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
