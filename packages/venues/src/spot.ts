@@ -1,6 +1,7 @@
 // Fair value for World crypto Up markets (D5): P(price at window end > price at window start)
 // under a lognormal walk, from spot now, the window's opening price and a fixed volatility.
-// Spot comes from Coinbase Exchange (public); Pyth Hermes replaces it when PYTH_API_KEY is set.
+// With PYTH_API_KEY set, spot and the window open both come from Pyth Hermes (the source
+// scoring.md names); without it, from Coinbase Exchange's public API.
 import { type UpAsset, venues } from "@app/config/constants";
 import { type Fetched, getJson } from "./http";
 
@@ -27,23 +28,35 @@ export type SpotQuote = { price: number; fetched: Fetched<unknown> };
 
 const product = (asset: UpAsset) => `${asset}-USD`;
 
+type PythUpdate = { parsed: { price: { price: string; expo: number; publish_time: number } }[] };
+
+function pythKey(): string | undefined {
+  return process.env.PYTH_API_KEY || undefined;
+}
+
+/** Hermes takes the key as a bearer token; a missing or unentitled key answers 401/403. */
+async function readPyth(asset: UpAsset, path: string, key: string): Promise<SpotQuote> {
+  const url = `${venues.pythHermesApi}/v2/updates/price/${path}?ids%5B%5D=${venues.pythFeeds[asset]}&parsed=true`;
+  const fetched = await getJson<PythUpdate>(url, { authorization: `Bearer ${key}` });
+  const p = fetched.json.parsed?.[0]?.price;
+  if (!p) throw new Error(`no Pyth price for ${asset}`);
+  return { price: Number(p.price) * 10 ** p.expo, fetched };
+}
+
 export async function readSpot(asset: UpAsset): Promise<SpotQuote> {
-  const key = process.env.PYTH_API_KEY;
-  if (key) {
-    const url = `${venues.pythHermesApi}/v2/updates/price/latest?ids%5B%5D=${venues.pythFeeds[asset]}&parsed=true`;
-    const fetched = await getJson<{ parsed: { price: { price: string; expo: number } }[] }>(url, {
-      "x-api-key": key,
-    });
-    const p = fetched.json.parsed[0]?.price;
-    if (!p) throw new Error(`no Pyth price for ${asset}`);
-    return { price: Number(p.price) * 10 ** p.expo, fetched };
-  }
+  const key = pythKey();
+  if (key) return readPyth(asset, "latest", key);
   const fetched = await getJson<{ price: string }>(`${venues.coinbaseApi}/products/${product(asset)}/ticker`);
   return { price: Number(fetched.json.price), fetched };
 }
 
-/** Opening price of the 1-minute candle that starts at `startS` (unix seconds). */
+/**
+ * Price at the window start (unix seconds): the Pyth update published at `startS` when a key
+ * is set, else the opening price of the Coinbase 1-minute candle that starts at `startS`.
+ */
 export async function readWindowOpen(asset: UpAsset, startS: number): Promise<SpotQuote> {
+  const key = pythKey();
+  if (key) return readPyth(asset, String(startS), key);
   const url = `${venues.coinbaseApi}/products/${product(asset)}/candles?granularity=60&start=${startS}&end=${startS + 60}`;
   const fetched = await getJson<[number, number, number, number, number, number][]>(url);
   const candle = fetched.json.find((c) => c[0] === startS);

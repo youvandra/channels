@@ -34,4 +34,4 @@ bun run --filter @app/services open-rooms -- --control 1 --main 2
 bun run --filter @app/services keeper                        # one price tick per open room every 60 s
 ```
 
-Room prices: the mid of the mirrored Kalshi contract for game rooms, and a fair value from spot for crypto Up rooms. Every quote is archived as `DATA_DIR/archive/<room>/<sha256>.json`; that sha256 is the tick's `source_hash` on chain, so each tick finds its quote from the chain alone. Create `DATA_DIR/keeper.paused` to pause ticks.
+Room prices: the mid of the mirrored Kalshi contract for game rooms, and a fair value from spot for crypto Up rooms. Set `PYTH_API_KEY` (a Pyth Hermes key, sent as a bearer token) to take spot and the window open from Pyth; without it they come from Coinbase Exchange. Every quote is archived as `DATA_DIR/archive/<room>/<sha256>.json`; that sha256 is the tick's `source_hash` on chain, so each tick finds its quote from the chain alone. Create `DATA_DIR/keeper.paused` to pause ticks.

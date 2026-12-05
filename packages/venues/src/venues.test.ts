@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { gdeltTime } from "./inputs";
 import { type KalshiEvent, kalshiMid } from "./kalshi";
 import { kalshiLines, matchWorldLine, parseWorldLine } from "./match";
-import { normCdf, upFairBps } from "./spot";
+import { normCdf, readSpot, readWindowOpen, upFairBps } from "./spot";
 import { base58, decodeWorldMarket, leagueFromImage, WORLD_LAYOUT } from "./world";
 
 function marketBytes(o: {
@@ -172,5 +172,33 @@ describe("news", () => {
   it("reads GDELT timestamps", () => {
     expect(gdeltTime("20261205T113000Z")).toBe(Date.UTC(2026, 11, 5, 11, 30, 0));
     expect(gdeltTime("bad")).toBeNaN();
+  });
+});
+
+describe("Pyth spot", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  function stubHermes() {
+    const calls: { url: string; auth: string | null }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      calls.push({ url, auth: new Headers(init.headers).get("authorization") });
+      const body = { parsed: [{ price: { price: "8912345000000", expo: -8, publish_time: 1 } }] };
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    return calls;
+  }
+
+  it("reads latest and window-open prices from Hermes with a bearer key", async () => {
+    vi.stubEnv("PYTH_API_KEY", "test-key");
+    const calls = stubHermes();
+    expect((await readSpot("BTC")).price).toBeCloseTo(89_123.45, 6);
+    expect((await readWindowOpen("BTC", 1_765_000_000)).price).toBeCloseTo(89_123.45, 6);
+    expect(calls[0]?.url).toContain("/v2/updates/price/latest?ids%5B%5D=e62df6c8");
+    expect(calls[1]?.url).toContain("/v2/updates/price/1765000000?ids%5B%5D=e62df6c8");
+    expect(calls.every((c) => c.auth === "Bearer test-key")).toBe(true);
+    expect(calls.every((c) => !c.url.includes("test-key"))).toBe(true);
   });
 });
