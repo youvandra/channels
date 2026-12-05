@@ -75,7 +75,9 @@ describe("Llm", () => {
       limits: { callsPerDay: 100, callsPerHour: 100, shares: { Quant: 100 } },
       now: () => now,
     });
-    for (let i = 0; i < 3; i++) expect((await llm.complete("Quant", "p", schema)).ok).toBe(false);
+    for (let i = 0; i < 3; i++) {
+      expect(await llm.complete("Quant", "p", schema)).toMatchObject({ ok: false, attempted: true });
+    }
     expect(await llm.complete("Quant", "p", schema)).toEqual({
       ok: false,
       reason: "provider failing, cooling down",

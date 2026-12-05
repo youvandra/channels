@@ -121,20 +121,39 @@ async function liveRooms(nowS: number): Promise<LiveRoom[]> {
   return out;
 }
 
-/** Joining costs no LLM call: each house enrolls in every room before its deadline. */
+/** `agent|room` pairs known to be enrolled, or known never to be (deadline passed without it). */
+const member = new Map<string, boolean>();
+const memberKey = (agent: AgentName, room: LiveRoom) => `${agent}|${room.entry.room}`;
+
+/**
+ * Joining costs no LLM call: each house enrolls in every room before its deadline. Settles
+ * which rooms each house is in, so inputs are read only where it can post; one failed read
+ * leaves that pair unsettled until the next round instead of stopping this one.
+ */
 async function enrollAll(rooms: LiveRoom[], nowS: number): Promise<void> {
   for (const room of rooms) {
-    if (nowS >= room.enrollBy) continue;
     for (const agent of AGENTS) {
+      const k = memberKey(agent, room);
+      if (member.has(k)) continue;
       const house = houses[agent];
-      if (await reader.fetchForecasterRoom(room.key, house.publicKey)) continue;
-      const client = clientFor(house);
       await guarded(`${agent} enroll ${room.entry.title}`, async () => {
+        if (await retried(() => reader.fetchForecasterRoom(room.key, house.publicKey))) {
+          member.set(k, true);
+          return;
+        }
+        if (nowS >= room.enrollBy) {
+          member.set(k, false);
+          return;
+        }
+        const client = clientFor(house);
         const sig = await send(client, [await client.enroll(house.publicKey, room.key)], house);
+        member.set(k, true);
         log(`${agent} enrolled ${room.entry.title} ${sig}`);
       });
     }
   }
+  const live = new Set(rooms.map((r) => r.entry.room));
+  for (const k of member.keys()) if (!live.has(k.split("|")[1] ?? "")) member.delete(k);
 }
 
 // ---- inputs ----
@@ -251,15 +270,26 @@ async function callFor(job: Job, currentBps: number) {
       claim: fitClaim(got.value.claim),
       costUsd: got.costUsd,
       note: "",
+      attempted: true,
     };
   }
-  if (job.input.ruleBps === null) return { path: "skip", pBps: 0, claim: "", costUsd: 0, note: got.reason };
+  if (job.input.ruleBps === null) {
+    return {
+      path: "skip",
+      pBps: 0,
+      claim: "",
+      costUsd: 0,
+      note: got.reason,
+      attempted: got.attempted === true,
+    };
+  }
   return {
     path: "rule",
     pBps: job.input.ruleBps,
     claim: fitClaim(job.input.ruleClaim),
     costUsd: 0,
     note: got.reason,
+    attempted: got.attempted === true,
   };
 }
 
@@ -278,6 +308,9 @@ async function runJob(job: Job, nowS: number): Promise<void> {
   const call = await callFor(job, current);
   if (call.path === "skip") {
     log(`${job.agent} ${job.room.entry.title}: no post (${call.note})`);
+    // The LLM was asked and failed: these headlines had their chance, so a bad answer is not
+    // paid for again every poll. A call refused up front (budget, cool-down) keeps them.
+    if (call.attempted && !dryRun) job.input.commit?.();
     return;
   }
   const q = clampCall(call.pBps, current, cfg.maxStepBps);
@@ -308,6 +341,9 @@ async function round(): Promise<void> {
     // Rooms are created ahead of time; calls are refused until the room opens (OutsideWindow).
     if (nowS < room.openTs) continue;
     for (const agent of AGENTS) {
+      // Only where the house can post: reads cost API calls, and a trigger it cannot post
+      // would fire again every poll.
+      if (member.get(memberKey(agent, room)) !== true) continue;
       if (!due(agent, room, nowS)) continue;
       state.lastPoll[`${agent}|${room.entry.room}`] = nowS;
       await guarded(`${agent} read ${room.entry.title}`, async () => {
@@ -319,9 +355,13 @@ async function round(): Promise<void> {
     }
   }
   for (const job of queueOrder(jobs, Math.floor(Date.now() / 1000), llmCfg.triggerMaxAgeS)) {
-    await guarded(`${job.agent} post ${job.room.entry.title}`, () =>
-      runJob(job, Math.floor(Date.now() / 1000)),
-    );
+    // Each call can take up to the LLM timeout, so a trigger can go stale while it waits.
+    const postS = Math.floor(Date.now() / 1000);
+    if (postS - job.createdS > llmCfg.triggerMaxAgeS) {
+      log(`${job.agent} ${job.room.entry.title}: no post (trigger ${postS - job.createdS} s old)`);
+      continue;
+    }
+    await guarded(`${job.agent} post ${job.room.entry.title}`, () => runJob(job, postS));
   }
   saveState();
 }

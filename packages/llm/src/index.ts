@@ -11,7 +11,8 @@ export { cliProvider, firstObject, type Provider, ProviderError, providerFromEnv
 
 export type Completion<T> =
   | { ok: true; value: T; costUsd: number; ms: number }
-  | { ok: false; reason: string };
+  /** `attempted`: the provider was asked (and the call counted), as opposed to refused up front. */
+  | { ok: false; reason: string; attempted?: true };
 
 export type LlmOptions = {
   provider: Provider | null;
@@ -71,7 +72,7 @@ export class Llm {
         this.coolUntil = now.getTime() + (this.o.coolDownMs ?? 10 * 60_000);
         this.strikes = 0;
       }
-      return { ok: false, reason: String(e instanceof Error ? e.message : e) };
+      return { ok: false, reason: String(e instanceof Error ? e.message : e), attempted: true };
     }
   }
 }
