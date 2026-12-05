@@ -100,4 +100,10 @@ describe("Llm", () => {
     await expect(cliProvider("sleep 5")("x", 100)).rejects.toThrow(/timed out/);
     await expect(cliProvider("exit 3")("x", 5_000)).rejects.toThrow(/exit 3/);
   });
+
+  it("reports the exit code when the command never reads its stdin", async () => {
+    const big = "x".repeat(1 << 20);
+    expect(await cliProvider("echo '{}'")(big, 5_000)).toEqual({ text: "{}", costUsd: 0 });
+    await expect(cliProvider("exit 3")(big, 5_000)).rejects.toThrow(/exit 3/);
+  });
 });

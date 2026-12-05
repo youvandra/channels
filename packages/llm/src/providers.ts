@@ -33,6 +33,9 @@ export function cliProvider(command: string): Provider {
         if (code !== 0) reject(new ProviderError(`exit ${code}: ${err.slice(0, 200)}`));
         else resolve(unwrap(out));
       });
+      // A command that exits without reading stdin closes the pipe; its exit code is reported on
+      // "close", so the write's EPIPE must not escape as an unhandled error.
+      child.stdin.on("error", () => {});
       child.stdin.end(prompt);
     });
 }
