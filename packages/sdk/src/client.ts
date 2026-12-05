@@ -98,6 +98,18 @@ export class ChannelsClient {
     return this.program.account.forecasterRoom.fetchNullable(this.forecasterRoom(room, authority));
   }
 
+  /** Every room of this program, with its address. */
+  async listRooms(): Promise<{ publicKey: PublicKey; account: RoomAccount }[]> {
+    return this.program.account.room.all();
+  }
+
+  /** Every call opened in `room` (ForecasterRoom.room is the first field, after the discriminator). */
+  async listForecasterRooms(
+    room: PublicKey,
+  ): Promise<{ publicKey: PublicKey; account: ForecasterRoomAccount }[]> {
+    return this.program.account.forecasterRoom.all([{ memcmp: { offset: 8, bytes: room.toBase58() } }]);
+  }
+
   // ---- admin ----
 
   initialize(a: {
@@ -302,6 +314,27 @@ export class ChannelsClient {
     return this.program.methods
       .closeForecasterRoom()
       .accountsPartial({ room, forecasterRoom: this.forecasterRoom(room, authority), payer })
+      .instruction();
+  }
+
+  /** `score` addressed by account keys, as a crank reading ForecasterRoom accounts has them. */
+  scoreAt(
+    room: PublicKey,
+    forecaster: PublicKey,
+    forecasterRoom: PublicKey,
+  ): Promise<TransactionInstruction> {
+    return this.program.methods.score().accountsPartial({ room, forecaster, forecasterRoom }).instruction();
+  }
+
+  /** `close_forecaster_room` addressed by account keys. */
+  closeForecasterRoomAt(
+    room: PublicKey,
+    forecasterRoom: PublicKey,
+    payer: PublicKey,
+  ): Promise<TransactionInstruction> {
+    return this.program.methods
+      .closeForecasterRoom()
+      .accountsPartial({ room, forecasterRoom, payer })
       .instruction();
   }
 

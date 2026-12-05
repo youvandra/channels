@@ -31,6 +31,12 @@ export const keeper = {
   mainMaxHoursToClose: 48,
   controlWindowS: 3600,
   controlAssets: ["BTC", "ETH", "SOL"],
+  /** Rollover: one control room per hour, asset rotating by the window's UTC hour. */
+  rolloverEveryS: 600,
+  /** Rooms are created this far ahead of their open so houses enroll before the deadline. */
+  controlLeadMaxS: 5_400,
+  mainPerRollover: 2,
+  crankEveryS: 30,
 } as const;
 
 export const relayer = {
