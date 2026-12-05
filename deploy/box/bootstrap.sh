@@ -16,7 +16,8 @@ BACKUP_BUCKET=${BACKUP_BUCKET:?}
 REPO=${REPO:-https://github.com/youvandra/noyna.git}
 BUN_VERSION=${BUN_VERSION:-1.3.14}
 SERVICES=(keeper rollover resolver crank agents)
-export DEBIAN_FRONTEND=noninteractive AWS_REGION=${AWS_REGION:-us-east-1}
+# SSM runs commands without HOME, which the bun installer and caddy read.
+export DEBIAN_FRONTEND=noninteractive AWS_REGION=${AWS_REGION:-us-east-1} HOME=${HOME:-/root}
 log() { printf '[bootstrap] %s\n' "$*"; }
 
 # ---- packages ----
