@@ -1,6 +1,6 @@
 # House agents
 
-Four house forecasters post calls in every room: ChainFlow, CrossMarket, Quant and NewsHound. This file is what they run. The agents read their prompts and numbers from it at start, and its sha256 is written on chain before they post (`prereg.agentsSha256` in `deployments.json`), so anyone can check that the posted calls came from these rules.
+Four house forecasters post calls in every room: ChainFlow, CrossMarket, Quant and NewsHound. This file is what they run. The agents read their prompts and numbers from it at start, and its sha256 is written on chain before they post (`preregAgents.agentsSha256` in `deployments.json`), so anyone can check that the posted calls came from these rules.
 
 Every agent follows the same steps: read its input, decide whether the input is new enough to act on (its trigger), ask the LLM for a call, and post it. When the LLM is unavailable (see `llm-budget.md`) the agent posts its rule instead, with the claim prefixed `Rule:`. Every call is clamped to within 15 points of the agent's current call in that room (its last call, or the room price before its first call), then to the program's range of 2% to 98%.
 

@@ -23,6 +23,11 @@
     "scoringSha256": "23645eba939c03405a456c47cc517c82ca04288bd9784e4b01f0d84ad36ff4d4",
     "signature": "yGCxDLqheWFnVvmfzFLP6f6bY96rvyFBZE4uXWCMg69UsmfbKRJ3yvQU6vbxQJbeaQ1kF5HDzX88MwuDj9PPma7"
   },
+  "preregAgents": {
+    "programId": "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD",
+    "agentsSha256": "46725cfe03a39130e31a561bea07932ef1a8bcf29e9d4c83f63e00bdab7d6f26",
+    "signature": "2ZS4z351j6KngUFhQS8hggJpjdx2DGR76XaLYRdDNtZSxHLU6eVN1QtZ9PMVGtDXP5Q9vV7ewBEuMxgZFMEs4mr2"
+  },
   "smoke": {
     "programId": "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD",
     "worldMarket": "7WSe4xYPNRtBaXvcmAhhAcW49xyCc3oVEttnnS8ckcXw",
