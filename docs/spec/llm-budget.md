@@ -22,7 +22,7 @@ Measured in T02 on the light command: about 5 s and about 4k tokens per call. Th
 | NewsHound | new headline matched to a room (team, player, macro print) | 240 |
 | CrossMarket | another venue's price for the same event moved ≥ 3 pts from World's | 150 |
 | ChainFlow | on-chain flow into the market above a threshold | 120 |
-| Quant | Pyth fair value differs from the room price by ≥ 3 pts (crypto Up rooms) | 90 |
+| Quant | Spot fair value differs from the room price by ≥ 3 pts (crypto Up rooms) | 90 |
 
 Unused share is not carried to another agent on the same day.
 

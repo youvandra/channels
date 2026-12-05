@@ -11,7 +11,13 @@
       "path": "packages/sdk"
     },
     {
+      "path": "packages/venues"
+    },
+    {
       "path": "apps/web"
+    },
+    {
+      "path": "apps/services"
     }
   ]
 }
