@@ -7,7 +7,7 @@ import { PublicKey } from "@solana/web3.js";
 import { clientFor, send } from "./chain";
 import { loadKey } from "./env";
 import { type CallState, plan, type Step } from "./lifecycle";
-import { guarded, log, runLoop } from "./loop";
+import { guarded, log, retried, runLoop } from "./loop";
 
 const payer = loadKey("keeper");
 const client = clientFor(payer);
@@ -27,7 +27,7 @@ async function instruction(room: PublicKey, roomPayer: PublicKey, step: Step) {
 
 async function crankRoom(room: PublicKey, r: RoomAccount, nowS: number): Promise<void> {
   const settled = r.status === RoomStatus.Resolved || r.status === RoomStatus.Void;
-  const listed = settled ? await client.listForecasterRooms(room) : [];
+  const listed = settled ? await retried(() => client.listForecasterRooms(room)) : [];
   const calls: CallState[] = listed.map((c) => ({
     key: c.publicKey.toBase58(),
     forecaster: c.account.forecaster.toBase58(),
@@ -48,7 +48,7 @@ async function crankRoom(room: PublicKey, r: RoomAccount, nowS: number): Promise
 
 async function round(): Promise<void> {
   const nowS = Math.floor(Date.now() / 1000);
-  for (const { publicKey, account } of await client.listRooms()) {
+  for (const { publicKey, account } of await retried(() => client.listRooms())) {
     await guarded(publicKey.toBase58(), () => crankRoom(publicKey, account, nowS));
   }
 }

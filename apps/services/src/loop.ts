@@ -16,6 +16,18 @@ export async function guarded(label: string, step: () => Promise<void>): Promise
   await step().catch((e: unknown) => log(`error ${label}: ${String(e)}`));
 }
 
+/** Retries a read that failed on a dropped connection (public RPCs close idle sockets). */
+export async function retried<T>(read: () => Promise<T>, tries = 3): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await read();
+    } catch (e) {
+      if (i >= tries) throw e;
+      await new Promise((r) => setTimeout(r, 1_000 * i));
+    }
+  }
+}
+
 export async function runLoop(name: string, everyS: number, round: () => Promise<void>): Promise<void> {
   const { values } = parseArgs({
     options: { once: { type: "boolean", default: false }, minutes: { type: "string" } },

@@ -3,6 +3,7 @@ import { WORLD_LAYOUT } from "@app/venues";
 import { describe, expect, it } from "vitest";
 import type { Candidate } from "./discover";
 import { type CallState, outcomeOf, plan } from "./lifecycle";
+import { retried } from "./loop";
 import type { RoomEntry } from "./registry";
 import { mainBudget, rolloverControl, rotationAsset } from "./rooms";
 
@@ -134,5 +135,18 @@ describe("rollover", () => {
         now,
       ),
     ).toBe(2);
+  });
+});
+
+describe("retried", () => {
+  it("returns after a transient failure and gives up after the last try", async () => {
+    let n = 0;
+    const flaky = async () => {
+      n++;
+      if (n < 2) throw new Error("socket closed");
+      return "ok";
+    };
+    expect(await retried(flaky, 3)).toBe("ok");
+    await expect(retried(async () => Promise.reject(new Error("down")), 1)).rejects.toThrow("down");
   });
 });

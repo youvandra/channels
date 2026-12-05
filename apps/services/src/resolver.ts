@@ -9,7 +9,7 @@ import { archiveSnapshot } from "./archive";
 import { clientFor, send } from "./chain";
 import { loadKey, mainnet } from "./env";
 import { outcomeOf } from "./lifecycle";
-import { guarded, log, runLoop } from "./loop";
+import { guarded, log, retried, runLoop } from "./loop";
 
 const signer = loadKey("resolver");
 const client = clientFor(signer);
@@ -18,7 +18,7 @@ const gone = new Set<string>();
 
 async function resolveRoom(room: PublicKey, r: RoomAccount): Promise<void> {
   const worldMarket = r.worldMarket.toBase58();
-  const { context, value } = await conn.getAccountInfoAndContext(r.worldMarket);
+  const { context, value } = await retried(() => conn.getAccountInfoAndContext(r.worldMarket));
   if (!value) {
     // Nothing to resolve from: only an admin void (after close + void_after_s) ends this room.
     if (!gone.has(worldMarket))
@@ -35,7 +35,7 @@ async function resolveRoom(room: PublicKey, r: RoomAccount): Promise<void> {
 }
 
 async function round(): Promise<void> {
-  for (const { publicKey, account } of await client.listRooms()) {
+  for (const { publicKey, account } of await retried(() => client.listRooms())) {
     if (account.status !== RoomStatus.Closed) continue;
     await guarded(publicKey.toBase58(), () => resolveRoom(publicKey, account));
   }
