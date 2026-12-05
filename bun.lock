@@ -22,6 +22,7 @@
       "name": "@app/services",
       "dependencies": {
         "@app/config": "*",
+        "@app/llm": "*",
         "@app/sdk": "*",
         "@app/venues": "*",
         "@coral-xyz/anchor": "0.31.1",
@@ -61,6 +62,13 @@
         "zod": "4.6.7",
       },
     },
+    "packages/llm": {
+      "name": "@app/llm",
+      "dependencies": {
+        "@app/config": "*",
+        "zod": "4.6.7",
+      },
+    },
     "packages/sdk": {
       "name": "@app/sdk",
       "dependencies": {
@@ -83,6 +91,8 @@
     "@app/config": ["@app/config@workspace:packages/config"],
 
     "@app/core": ["@app/core@workspace:packages/core"],
+
+    "@app/llm": ["@app/llm@workspace:packages/llm"],
 
     "@app/sdk": ["@app/sdk@workspace:packages/sdk"],
 

@@ -2,7 +2,7 @@
 import { venues } from "@app/config/constants";
 import { type Connection, PublicKey } from "@solana/web3.js";
 import { z } from "zod";
-import { getJson } from "./http";
+import { getJson, HttpError } from "./http";
 
 const gdeltSchema = z.object({
   articles: z
@@ -22,45 +22,86 @@ export function gdeltTime(s: string): number {
   return Date.UTC(y, mo - 1, d, h, mi, se);
 }
 
+// GDELT answers 429 to more than one request per 5 s; the same query within 5 min is served
+// from memory.
+const GDELT_GAP_MS = 6_000;
+const GDELT_CACHE_MS = 300_000;
+let gdeltNext = 0;
+const gdeltCache = new Map<string, { at: number; items: NewsItem[] }>();
+
 /** Recent English news for a query, newest first. */
 export async function readNews(query: string, max = 20, timespan = "24h"): Promise<NewsItem[]> {
   const q = encodeURIComponent(`${query} sourcelang:english`);
   const url = `${venues.gdeltApi}?query=${q}&mode=artlist&format=json&sort=datedesc&maxrecords=${max}&timespan=${timespan}`;
-  const { json } = await getJson(url);
-  return gdeltSchema.parse(json).articles.map((a) => ({
+  const hit = gdeltCache.get(url);
+  if (hit && Date.now() - hit.at < GDELT_CACHE_MS) return hit.items;
+  const wait = gdeltNext - Date.now();
+  gdeltNext = Math.max(Date.now(), gdeltNext) + GDELT_GAP_MS;
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  const { json } = await getJson(url).catch((e: unknown) => {
+    // A 429 means "slow down": hold every GDELT request for a minute.
+    if (e instanceof HttpError && e.status === 429) gdeltNext = Date.now() + 60_000;
+    throw e;
+  });
+  const items = gdeltSchema.parse(json).articles.map((a) => ({
     url: a.url,
     title: a.title,
     seenAt: gdeltTime(a.seendate),
     domain: a.domain ?? new URL(a.url).hostname,
   }));
+  gdeltCache.set(url, { at: Date.now(), items });
+  return items;
 }
 
-const polySchema = z.array(
-  z.object({
-    question: z.string(),
-    slug: z.string(),
-    endDate: z.string().optional(),
-    outcomePrices: z.string().optional(),
-    bestBid: z.number().optional(),
-    bestAsk: z.number().optional(),
-  }),
-);
-export type PolyMarket = { question: string; slug: string; endMs: number; yesBps: number | null };
+const polyMarketSchema = z.object({
+  question: z.string(),
+  slug: z.string().optional().default(""),
+  outcomePrices: z.string().optional(),
+  bestBid: z.number().nullish(),
+  bestAsk: z.number().nullish(),
+  closed: z.boolean().optional(),
+});
+const polySearchSchema = z.object({
+  events: z
+    .array(
+      z.object({
+        title: z.string(),
+        startTime: z.string().nullish(),
+        endDate: z.string().nullish(),
+        markets: z.array(polyMarketSchema).optional().default([]),
+      }),
+    )
+    .optional()
+    .default([]),
+});
+/** One open Polymarket market; `startMs` is its event's start (game time), when it has one. */
+export type PolyMarket = {
+  question: string;
+  slug: string;
+  event: string;
+  startMs: number;
+  yesBps: number | null;
+};
 
-/** Open Polymarket markets whose question matches `text`, with the YES price in bps. */
+/** Open Polymarket markets in active events matching `text`, with the first outcome's price in bps. */
 export async function searchPolymarket(text: string, limit = 10): Promise<PolyMarket[]> {
-  const url = `${venues.polymarketGammaApi}/markets?closed=false&limit=${limit}&search=${encodeURIComponent(text)}`;
+  const url = `${venues.polymarketGammaApi}/public-search?q=${encodeURIComponent(text)}&limit_per_type=${limit}&events_status=active`;
   const { json } = await getJson(url);
-  return polySchema.parse(json).map((m) => {
-    const prices = m.outcomePrices ? (JSON.parse(m.outcomePrices) as string[]) : [];
-    const mid = m.bestBid != null && m.bestAsk != null ? (m.bestBid + m.bestAsk) / 2 : Number(prices[0]);
-    return {
-      question: m.question,
-      slug: m.slug,
-      endMs: m.endDate ? Date.parse(m.endDate) : Number.NaN,
-      yesBps: Number.isFinite(mid) ? Math.round(mid * 10_000) : null,
-    };
-  });
+  return polySearchSchema.parse(json).events.flatMap((e) =>
+    e.markets
+      .filter((m) => !m.closed)
+      .map((m) => {
+        const prices = m.outcomePrices ? (JSON.parse(m.outcomePrices) as string[]) : [];
+        const mid = m.bestBid != null && m.bestAsk != null ? (m.bestBid + m.bestAsk) / 2 : Number(prices[0]);
+        return {
+          question: m.question,
+          slug: m.slug,
+          event: e.title,
+          startMs: Date.parse(e.startTime ?? e.endDate ?? ""),
+          yesBps: Number.isFinite(mid) ? Math.round(mid * 10_000) : null,
+        };
+      }),
+  );
 }
 
 export type Flow = { signatures: number; since: number; latestSlot: number | null };

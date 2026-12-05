@@ -63,3 +63,11 @@ export async function readWindowOpen(asset: UpAsset, startS: number): Promise<Sp
   if (!candle) throw new Error(`no ${asset} candle at ${startS} yet`);
   return { price: candle[3], fetched };
 }
+
+/** Closes of the last `minutes` one-minute candles ending at `endS`, oldest first (Coinbase Exchange). */
+export async function readCloses(asset: UpAsset, endS: number, minutes: number): Promise<number[]> {
+  const start = endS - minutes * 60;
+  const url = `${venues.coinbaseApi}/products/${product(asset)}/candles?granularity=60&start=${start}&end=${endS}`;
+  const { json } = await getJson<[number, number, number, number, number, number][]>(url);
+  return [...json].sort((a, b) => a[0] - b[0]).map((c) => c[4]);
+}

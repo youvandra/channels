@@ -1,0 +1,345 @@
+// House agents (T08): every 60 s, enroll the four houses in new rooms (no LLM), read each
+// agent's input where its poll interval is due, queue the triggers (llm-budget.md order), and
+// post one call per trigger, from the LLM or from the agent's rule.
+//   bun src/agents/run.ts [--once] [--minutes N]
+//   bun src/agents/run.ts --dry-run      one call per agent, printed with its cost, nothing posted
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { llm as llmCfg } from "@app/config/constants";
+import { current } from "@app/config/deployments";
+import { llmFromEnv } from "@app/llm";
+import { RoomStatus } from "@app/sdk";
+import {
+  readCloses,
+  readMintFlow,
+  readNews,
+  readSpot,
+  readWindowOpen,
+  readWorldMarket,
+  searchPolymarket,
+} from "@app/venues";
+import { type Keypair, PublicKey } from "@solana/web3.js";
+import { z } from "zod";
+import { clientFor, send } from "../chain";
+import { env, loadKey, mainnet } from "../env";
+import { guarded, log, retried, runLoop } from "../loop";
+import { type RoomEntry, readRegistry } from "../registry";
+import {
+  clampCall,
+  crossTrigger,
+  fitClaim,
+  flowRule,
+  flowTrigger,
+  matchPolymarket,
+  newsQuery,
+  quantFair,
+  quantTrigger,
+  queueOrder,
+  unseen,
+} from "./rules";
+import { AGENTS, type AgentName, loadSpec, render } from "./spec";
+
+const { values: args } = parseArgs({
+  options: {
+    "dry-run": { type: "boolean", default: false },
+    once: { type: "boolean", default: false },
+    minutes: { type: "string" },
+  },
+});
+const dryRun = args["dry-run"];
+
+const spec = loadSpec();
+const cfg = spec.config;
+const registered = current.preregAgents?.agentsSha256;
+if (registered !== spec.sha256) {
+  const msg = `agents.md sha256 ${spec.sha256} is not the pre-registered ${registered ?? "(none)"}`;
+  if (!dryRun) throw new Error(`${msg}: run setup:devnet to register it before posting`);
+  log(`${msg} (dry run continues)`);
+}
+
+const houses = Object.fromEntries(AGENTS.map((a) => [a, loadKey(`house-${a.toLowerCase()}`)])) as Record<
+  AgentName,
+  Keypair
+>;
+const reader = clientFor(houses.Quant);
+const conn = mainnet();
+const llm = llmFromEnv(join(env.DATA_DIR, "llm-meter.json"));
+const answer = z.object({ p_bps: z.number().int().min(0).max(10_000), claim: z.string().min(1) });
+
+// ---- state kept between rounds ----
+
+type State = {
+  lastPoll: Record<string, number>;
+  seenNews: Record<string, string[]>;
+  polyActed: Record<string, number>;
+};
+const STATE_PATH = join(env.DATA_DIR, "agents-state.json");
+const state: State = existsSync(STATE_PATH)
+  ? (JSON.parse(readFileSync(STATE_PATH, "utf8")) as State)
+  : { lastPoll: {}, seenNews: {}, polyActed: {} };
+function saveState(): void {
+  if (dryRun) return;
+  mkdirSync(env.DATA_DIR, { recursive: true });
+  writeFileSync(`${STATE_PATH}.tmp`, `${JSON.stringify(state)}\n`);
+  renameSync(`${STATE_PATH}.tmp`, STATE_PATH);
+}
+
+// ---- rooms ----
+
+type LiveRoom = {
+  entry: RoomEntry;
+  key: PublicKey;
+  m: number;
+  openTs: number;
+  lockTs: number;
+  closeTs: number;
+  enrollBy: number;
+};
+
+async function liveRooms(nowS: number): Promise<LiveRoom[]> {
+  const config = await retried(() => reader.fetchConfig());
+  const out: LiveRoom[] = [];
+  for (const entry of readRegistry()) {
+    if (nowS >= entry.lockTs) continue;
+    const key = new PublicKey(entry.room);
+    const r = await retried(() => reader.fetchRoom(key)).catch(() => null);
+    if (!r || r.status !== RoomStatus.Open) continue;
+    const openTs = r.openTs.toNumber();
+    const lockTs = r.lockTs.toNumber();
+    out.push({
+      entry,
+      key,
+      m: r.lastM,
+      openTs,
+      lockTs,
+      closeTs: r.closeTs.toNumber(),
+      enrollBy: openTs + Math.floor(((lockTs - openTs) * config.enrollFracBps) / 10_000),
+    });
+  }
+  return out;
+}
+
+/** Joining costs no LLM call: each house enrolls in every room before its deadline. */
+async function enrollAll(rooms: LiveRoom[], nowS: number): Promise<void> {
+  for (const room of rooms) {
+    if (nowS >= room.enrollBy) continue;
+    for (const agent of AGENTS) {
+      const house = houses[agent];
+      if (await reader.fetchForecasterRoom(room.key, house.publicKey)) continue;
+      const client = clientFor(house);
+      await guarded(`${agent} enroll ${room.entry.title}`, async () => {
+        const sig = await send(client, [await client.enroll(house.publicKey, room.key)], house);
+        log(`${agent} enrolled ${room.entry.title} ${sig}`);
+      });
+    }
+  }
+}
+
+// ---- inputs ----
+
+type Input = {
+  fired: boolean;
+  slots: Record<string, string | number>;
+  /** The rule's call, or null when the agent has no rule (NewsHound). */
+  ruleBps: number | null;
+  ruleClaim: string;
+  commit?: () => void;
+};
+
+const pct = (bps: number) => (bps / 100).toFixed(1);
+const worlds = new Map<string, { yesMint: string; noMint: string }>();
+
+async function readInput(agent: AgentName, room: LiveRoom, nowS: number): Promise<Input | null> {
+  const { entry } = room;
+  const base = {
+    title: entry.title,
+    m_pct: pct(room.m),
+    close_utc: new Date(room.closeTs * 1000).toISOString().slice(11, 16),
+    minutes_left: Math.max(0, Math.round((room.closeTs - nowS) / 60)),
+  };
+  const source = entry.source;
+  switch (agent) {
+    case "Quant": {
+      if (source.type !== "spot" || nowS < source.windowStartS) return null;
+      const open = source.openPrice ?? (await readWindowOpen(source.asset, source.windowStartS)).price;
+      const spot = (await readSpot(source.asset)).price;
+      const closes = await readCloses(source.asset, nowS, cfg.quant.volWindowMin);
+      const { vol, fairBps } = quantFair(cfg, { spot, open, secondsLeft: source.windowEndS - nowS, closes });
+      return {
+        fired: quantTrigger(cfg, fairBps, room.m),
+        slots: { ...base, open_price: open, spot, vol_pct: (vol * 100).toFixed(0), fair_pct: pct(fairBps) },
+        ruleBps: fairBps,
+        ruleClaim: `Rule: realized vol ${(vol * 100).toFixed(0)}% puts fair value at ${pct(fairBps)}%.`,
+      };
+    }
+    case "ChainFlow": {
+      let w = worlds.get(entry.worldMarket);
+      if (!w) {
+        const read = await readWorldMarket(conn, entry.worldMarket);
+        if (!read) return null;
+        w = { yesMint: read.yesMint, noMint: read.noMint };
+        worlds.set(entry.worldMarket, w);
+      }
+      const since = nowS - cfg.chainFlow.windowS;
+      const yes = (await readMintFlow(conn, w.yesMint, since)).signatures;
+      const no = (await readMintFlow(conn, w.noMint, since)).signatures;
+      return {
+        fired: flowTrigger(cfg, yes, no),
+        slots: { ...base, window_min: cfg.chainFlow.windowS / 60, yes_tx: yes, no_tx: no },
+        ruleBps: flowRule(cfg, room.m, yes, no),
+        ruleClaim: `Rule: ${yes} YES vs ${no} NO token transactions in ${cfg.chainFlow.windowS / 60} min.`,
+      };
+    }
+    case "CrossMarket": {
+      if (source.type !== "kalshi") return null;
+      const query = newsQuery(entry.title, null);
+      if (!query) return null;
+      const hit = matchPolymarket(
+        entry.title,
+        room.closeTs,
+        await searchPolymarket(query.replaceAll('"', ""), 10),
+      );
+      if (!hit || hit.yesBps === null) return null;
+      const polyBps = hit.yesBps;
+      return {
+        fired: crossTrigger(cfg, polyBps, room.m, state.polyActed[entry.room] ?? null),
+        slots: { ...base, poly_question: hit.question, poly_pct: pct(polyBps) },
+        ruleBps: polyBps,
+        ruleClaim: `Rule: Polymarket prices the same line at ${pct(polyBps)}%.`,
+        commit: () => {
+          state.polyActed[entry.room] = polyBps;
+        },
+      };
+    }
+    case "NewsHound": {
+      const query = newsQuery(entry.title, source.type === "spot" ? source.asset : null);
+      if (!query) return null;
+      const items = await readNews(query, 20, "1h");
+      const seen = new Set(state.seenNews[entry.room] ?? []);
+      const fresh = unseen(cfg, items, seen, nowS * 1000);
+      return {
+        fired: fresh.length > 0,
+        slots: {
+          ...base,
+          headlines: fresh.map((h) => `- ${h.title} (${h.domain})`).join("\n") || "- (none)",
+        },
+        ruleBps: null,
+        ruleClaim: "",
+        commit: () => {
+          state.seenNews[entry.room] = [...seen, ...fresh.map((h) => h.url)].slice(-200);
+        },
+      };
+    }
+  }
+}
+
+// ---- one call ----
+
+type Job = { agent: AgentName; room: LiveRoom; input: Input; kind: 0 | 1; lockTs: number; createdS: number };
+
+async function callFor(job: Job, currentBps: number) {
+  const prompt = `${render(spec.prompts[job.agent], { ...job.input.slots, q_pct: pct(currentBps) })}\n\n${spec.output}`;
+  const got = await llm.complete(job.agent, prompt, answer);
+  if (got.ok) {
+    return {
+      path: "llm",
+      pBps: got.value.p_bps,
+      claim: fitClaim(got.value.claim),
+      costUsd: got.costUsd,
+      note: "",
+    };
+  }
+  if (job.input.ruleBps === null) return { path: "skip", pBps: 0, claim: "", costUsd: 0, note: got.reason };
+  return {
+    path: "rule",
+    pBps: job.input.ruleBps,
+    claim: fitClaim(job.input.ruleClaim),
+    costUsd: 0,
+    note: got.reason,
+  };
+}
+
+async function runJob(job: Job, nowS: number): Promise<void> {
+  const house = houses[job.agent];
+  const fr = await reader.fetchForecasterRoom(job.room.key, house.publicKey);
+  // Houses join only before the enroll deadline; a room they missed is not theirs to post in.
+  if (!fr && !dryRun) return;
+  if (fr?.posted && nowS - fr.lastPostTs.toNumber() < 600) return;
+  if (job.room.lockTs - nowS < llmCfg.skipIfLockWithinS) return;
+  const current = fr?.posted ? fr.q : job.room.m;
+  const call = await callFor(job, current);
+  if (call.path === "skip") {
+    log(`${job.agent} ${job.room.entry.title}: no post (${call.note})`);
+    return;
+  }
+  const q = clampCall(call.pBps, current, cfg.maxStepBps);
+  const tag = `${job.agent} ${job.room.entry.title} ${call.path} p=${call.pBps} → q=${q} (from ${current})`;
+  if (dryRun) {
+    log(`${tag} cost=$${call.costUsd.toFixed(4)}${call.note ? ` [${call.note}]` : ""}\n    "${call.claim}"`);
+    return;
+  }
+  const client = clientFor(house);
+  const sig = await send(client, [await client.post(house.publicKey, job.room.key, q, call.claim)], house);
+  job.input.commit?.();
+  log(`${tag} cost=$${call.costUsd.toFixed(4)} ${sig}\n    "${call.claim}"`);
+}
+
+// ---- rounds ----
+
+function due(agent: AgentName, room: LiveRoom, nowS: number): boolean {
+  const k = `${agent}|${room.entry.room}`;
+  return nowS - (state.lastPoll[k] ?? 0) >= cfg.pollEveryS[agent];
+}
+
+async function round(): Promise<void> {
+  const nowS = Math.floor(Date.now() / 1000);
+  const rooms = await liveRooms(nowS);
+  await enrollAll(rooms, nowS);
+  const jobs: Job[] = [];
+  for (const room of rooms) {
+    for (const agent of AGENTS) {
+      if (!due(agent, room, nowS)) continue;
+      state.lastPoll[`${agent}|${room.entry.room}`] = nowS;
+      await guarded(`${agent} read ${room.entry.title}`, async () => {
+        const input = await readInput(agent, room, nowS);
+        if (input?.fired) {
+          jobs.push({ agent, room, input, kind: room.entry.kind, lockTs: room.lockTs, createdS: nowS });
+        } else if (input && agent === "NewsHound") input.commit?.();
+      });
+    }
+  }
+  for (const job of queueOrder(jobs, Math.floor(Date.now() / 1000), llmCfg.triggerMaxAgeS)) {
+    await guarded(`${job.agent} post ${job.room.entry.title}`, () =>
+      runJob(job, Math.floor(Date.now() / 1000)),
+    );
+  }
+  saveState();
+}
+
+/** One call per agent in the first room its input applies to, triggers ignored, nothing posted. */
+async function dryRunOnce(): Promise<void> {
+  const nowS = Math.floor(Date.now() / 1000);
+  const rooms = await liveRooms(nowS);
+  log(`dry run: ${rooms.length} open rooms, LLM_PROVIDER=${process.env.LLM_PROVIDER ?? "none"}`);
+  for (const agent of AGENTS) {
+    let done = false;
+    for (const room of rooms) {
+      const input = await readInput(agent, room, nowS).catch((e: unknown) => {
+        log(`${agent} ${room.entry.title}: input failed ${String(e)}`);
+        return null;
+      });
+      if (!input) continue;
+      await runJob({ agent, room, input, kind: room.entry.kind, lockTs: room.lockTs, createdS: nowS }, nowS);
+      done = true;
+      break;
+    }
+    if (!done) log(`${agent}: no open room has its input right now`);
+  }
+  const u = llm.usage();
+  log(`LLM today: ${u.dayCalls} calls, $${u.costUsd.toFixed(4)}`);
+}
+
+log(`agents ${AGENTS.join(", ")} spec ${spec.sha256.slice(0, 12)}${dryRun ? " (dry run)" : ""}`);
+if (dryRun) await dryRunOnce();
+else await runLoop("agents", 60, round);

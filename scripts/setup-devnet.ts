@@ -134,6 +134,25 @@ async function main(): Promise<void> {
     console.log(`prereg ${prereg.signature}`);
   }
 
+  // 4b. Agents pre-registration: sha256 of the agents' prompts and rules, before they post.
+  const agentsSha256 = createHash("sha256")
+    .update(readFileSync(join(ROOT, "docs/spec/agents.md")))
+    .digest("hex");
+  let preregAgents = previous.preregAgents;
+  if (preregAgents?.agentsSha256 !== agentsSha256 || preregAgents?.programId !== programId.toBase58()) {
+    const memo = new TransactionInstruction({
+      programId: MEMO,
+      keys: [{ pubkey: owner.publicKey, isSigner: true, isWritable: false }],
+      data: Buffer.from(`noyna:v1 prereg program=${programId.toBase58()} agents.md sha256=${agentsSha256}`),
+    });
+    preregAgents = {
+      programId: programId.toBase58(),
+      agentsSha256,
+      signature: await send(conn, [memo], [owner]),
+    };
+    console.log(`prereg agents ${preregAgents.signature}`);
+  }
+
   // 5. Smoke test: a throwaway wallet signs one call; the relayer submits it. The room and
   //    wallet are recorded so the indexer can leave them out of every number.
   let smoke = previous.smoke;
@@ -191,6 +210,7 @@ async function main(): Promise<void> {
     },
     houses: Object.fromEntries(houses.map((h) => [h.name, h.key.publicKey.toBase58()])),
     prereg,
+    preregAgents,
     smoke,
   };
   writeFileSync(DEPLOYMENTS, `${JSON.stringify(out, null, 2)}\n`);
