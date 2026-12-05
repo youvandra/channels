@@ -1,4 +1,4 @@
 {
-  "chainId": 11155111,
-  "contracts": {}
+  "cluster": "devnet",
+  "programs": {}
 }

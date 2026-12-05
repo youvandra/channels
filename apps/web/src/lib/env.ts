@@ -4,7 +4,7 @@ import * as z from "zod/mini";
 // zod/mini keeps the landing bundle small; feature code may use full zod for forms and APIs.
 const schema = z.object({
   VITE_SITE_URL: z._default(z.url(), "http://localhost:5173"),
-  VITE_CHAIN_ID: z._default(z.coerce.number(), 11155111),
+  VITE_SOLANA_CLUSTER: z._default(z.enum(["devnet", "mainnet-beta"]), "devnet"),
 });
 
 export const env = schema.parse(import.meta.env);
