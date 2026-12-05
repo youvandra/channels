@@ -1,11 +1,30 @@
 name: verify
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions: {}
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - run: npm run verify
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - run: bun run verify
+      - name: Reject AI co-author trailers
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=50 origin "${{ github.base_ref }}"
+          if git log --format=%B "origin/${{ github.base_ref }}..HEAD" | grep -iE '^co-authored-by:.*(claude|anthropic|copilot|gpt|openai)'; then
+            echo "AI co-author trailer found"; exit 1
+          fi
+      - name: Reject private files
+        run: |
+          if git ls-files | grep -E '(^|/)(CLAUDE\.md|AGENTS\.md|\.claude/|notes/)'; then
+            echo "private file tracked"; exit 1
+          fi
