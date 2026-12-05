@@ -2,7 +2,7 @@
   "cluster": "devnet",
   "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
   "programs": {
-    "channels": "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD"
+    "noyna": "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD"
   },
   "config": "5pHsTmgt7CprLkKsveAqV81TBUpAKsYCAgyPFo2Nat8c",
   "keys": {

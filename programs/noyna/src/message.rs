@@ -1,13 +1,13 @@
 //! Your Call message (docs/spec/message.md) and the Ed25519 check that precedes `post_signed`.
 
-use crate::errors::ChannelsError;
+use crate::errors::NoynaError;
 use anchor_lang::prelude::*;
 use anchor_lang::solana_program::ed25519_program;
 use anchor_lang::solana_program::sysvar::instructions::{
     load_current_index_checked, load_instruction_at_checked,
 };
 
-pub const VERSION: &str = "channels:v1";
+pub const VERSION: &str = "noyna:v1";
 
 const HEADER: usize = 2;
 const OFFSETS: usize = 14;
@@ -24,7 +24,7 @@ fn hex(bytes: &[u8; 32]) -> String {
     out
 }
 
-/// `channels:v1|genesis|program|room|p_bps|claim_hash|nonce|expiry`, UTF-8, no trailing newline.
+/// `noyna:v1|genesis|program|room|p_bps|claim_hash|nonce|expiry`, UTF-8, no trailing newline.
 pub fn build(
     genesis: &[u8; 32],
     program: &Pubkey,
@@ -78,17 +78,17 @@ pub fn verify_previous(ix_sysvar: &AccountInfo, authority: &Pubkey, expected: &[
     let current = load_current_index_checked(ix_sysvar)?;
     let prev = current
         .checked_sub(1)
-        .ok_or_else(|| error!(ChannelsError::BadSignature))?;
+        .ok_or_else(|| error!(NoynaError::BadSignature))?;
     let ix = load_instruction_at_checked(usize::from(prev), ix_sysvar)?;
     require_keys_eq!(
         ix.program_id,
         ed25519_program::ID,
-        ChannelsError::BadSignature
+        NoynaError::BadSignature
     );
-    let (pk, msg) = parse(&ix.data).ok_or_else(|| error!(ChannelsError::BadSignature))?;
+    let (pk, msg) = parse(&ix.data).ok_or_else(|| error!(NoynaError::BadSignature))?;
     require!(
         pk == authority.as_ref() && msg == expected,
-        ChannelsError::BadSignature
+        NoynaError::BadSignature
     );
     Ok(())
 }
@@ -122,7 +122,7 @@ mod tests {
         let text = String::from_utf8(msg).expect("utf8");
         let parts: Vec<&str> = text.split('|').collect();
         assert_eq!(parts.len(), 8);
-        assert_eq!(parts[0], "channels:v1");
+        assert_eq!(parts[0], "noyna:v1");
         assert_eq!(parts[1], Pubkey::new_from_array([1u8; 32]).to_string());
         assert_eq!(parts[4], "6300");
         assert_eq!(parts[5], "0".repeat(64));
@@ -143,7 +143,7 @@ mod tests {
             1_765_000_000_000,
             1_765_000_600,
         );
-        assert_eq!(String::from_utf8(msg).expect("utf8"), "channels:v1|4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi|8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR|CktRuQ2mttgRGkXJtyksdKHjUdc2C4TgDzyB98oEzy8|6300|5e04f6bf33fce832cc4079aacfa12306ff632db243f5b93abeba6f0a8c8e5d68|1765000000000|1765000600");
+        assert_eq!(String::from_utf8(msg).expect("utf8"), "noyna:v1|4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi|8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR|CktRuQ2mttgRGkXJtyksdKHjUdc2C4TgDzyB98oEzy8|6300|5e04f6bf33fce832cc4079aacfa12306ff632db243f5b93abeba6f0a8c8e5d68|1765000000000|1765000600");
     }
 
     #[test]

@@ -1,5 +1,5 @@
 [package]
-name = "channels"
+name = "noyna"
 version = "0.1.0"
 description = "Every call on a live World market, scored on chain against the price at the moment it was made."
 edition = "2021"
@@ -8,7 +8,7 @@ license = "MIT"
 
 [lib]
 crate-type = ["cdylib", "lib"]
-name = "channels"
+name = "noyna"
 
 [features]
 default = []

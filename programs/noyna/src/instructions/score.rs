@@ -1,4 +1,4 @@
-use crate::errors::ChannelsError;
+use crate::errors::NoynaError;
 use crate::events::ScoreEvent;
 use crate::math;
 use crate::state::*;
@@ -6,7 +6,7 @@ use anchor_lang::prelude::*;
 
 fn inc(v: u32) -> Result<u32> {
     v.checked_add(1)
-        .ok_or_else(|| error!(ChannelsError::MathOverflow))
+        .ok_or_else(|| error!(NoynaError::MathOverflow))
 }
 
 #[event_cpi]
@@ -28,8 +28,8 @@ pub fn handle_score(ctx: Context<Score>) -> Result<()> {
     let room = &mut ctx.accounts.room;
     let fc = &mut ctx.accounts.forecaster;
     let fr = &mut ctx.accounts.forecaster_room;
-    require!(room.status == status::RESOLVED, ChannelsError::NotResolved);
-    require!(!fr.scored, ChannelsError::AlreadyScored);
+    require!(room.status == status::RESOLVED, NoynaError::NotResolved);
+    require!(!fr.scored, NoynaError::AlreadyScored);
 
     let t = room.window();
     let y = room.outcome_bps;
@@ -53,7 +53,7 @@ pub fn handle_score(ctx: Context<Score>) -> Result<()> {
     fc.score_sum = fc
         .score_sum
         .checked_add(s)
-        .ok_or_else(|| error!(ChannelsError::MathOverflow))?;
+        .ok_or_else(|| error!(NoynaError::MathOverflow))?;
     fr.s = s;
     fr.scored = true;
     room.scored = inc(room.scored)?;
@@ -97,7 +97,7 @@ pub fn handle_close_forecaster_room(ctx: Context<CloseForecasterRoom>) -> Result
     let fr = &ctx.accounts.forecaster_room;
     let info = ctx.accounts.room.to_account_info();
     if info.data_is_empty() {
-        require!(fr.scored, ChannelsError::NotScored);
+        require!(fr.scored, NoynaError::NotScored);
         return Ok(());
     }
     require_keys_eq!(
@@ -108,7 +108,7 @@ pub fn handle_close_forecaster_room(ctx: Context<CloseForecasterRoom>) -> Result
     let mut room = Room::try_deserialize(&mut &info.try_borrow_data()?[..])?;
     require!(
         fr.scored || room.status == status::VOID,
-        ChannelsError::NotScored
+        NoynaError::NotScored
     );
     if !fr.scored {
         room.scored = inc(room.scored)?;

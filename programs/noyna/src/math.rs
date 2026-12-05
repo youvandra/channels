@@ -3,28 +3,28 @@
 //! Units: probabilities and the outcome in basis points, time in seconds,
 //! `c1`/`d1` in bps·s, `c2`/`d2` in bps²·s, score `s` = S × 10⁸.
 
-use crate::errors::ChannelsError;
+use crate::errors::NoynaError;
 use anchor_lang::prelude::*;
 
 pub const BPS: i128 = 10_000;
 
 fn narrow<T: TryFrom<i128>>(v: i128) -> Result<T> {
-    T::try_from(v).map_err(|_| error!(ChannelsError::MathOverflow))
+    T::try_from(v).map_err(|_| error!(NoynaError::MathOverflow))
 }
 
 fn mul(a: i128, b: i128) -> Result<i128> {
     a.checked_mul(b)
-        .ok_or_else(|| error!(ChannelsError::MathOverflow))
+        .ok_or_else(|| error!(NoynaError::MathOverflow))
 }
 
 fn add(a: i128, b: i128) -> Result<i128> {
     a.checked_add(b)
-        .ok_or_else(|| error!(ChannelsError::MathOverflow))
+        .ok_or_else(|| error!(NoynaError::MathOverflow))
 }
 
 fn sub(a: i128, b: i128) -> Result<i128> {
     a.checked_sub(b)
-        .ok_or_else(|| error!(ChannelsError::MathOverflow))
+        .ok_or_else(|| error!(NoynaError::MathOverflow))
 }
 
 /// `close_ts − max(lock_min_s, window × lock_frac_bps / 10000)`.
@@ -126,7 +126,7 @@ impl Segment {
 /// `S × 10⁸ = (d2 − 2·y·d1) / T`, truncated toward zero.
 pub fn score(d1: i64, d2: i64, outcome_bps: u16, t: i64) -> Result<i64> {
     if t <= 0 {
-        return err!(ChannelsError::MathOverflow);
+        return err!(NoynaError::MathOverflow);
     }
     let num = sub(
         i128::from(d2),

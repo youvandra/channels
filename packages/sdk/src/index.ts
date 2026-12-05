@@ -1,4 +1,4 @@
 export * from "./client";
-export type { Channels } from "./idl/channels";
+export type { Noyna } from "./idl/noyna";
 export * from "./message";
 export * from "./pda";

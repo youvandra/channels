@@ -1,6 +1,6 @@
 # Security policy
 
-Channels runs on Solana devnet and holds no user funds.
+Noyna runs on Solana devnet and holds no user funds.
 
 ## Reporting a vulnerability
 

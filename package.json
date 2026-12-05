@@ -1,5 +1,5 @@
 {
-  "name": "channels",
+  "name": "noyna",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -15,13 +15,13 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "program:build": "anchor build",
-    "program:test": "anchor build && cargo test -p channels",
+    "program:test": "anchor build && cargo test -p noyna",
     "guard:tokens": "node scripts/check-design-tokens.mjs apps/web/src",
     "guard:dupes": "jscpd apps/web/src packages/core/src packages/config/src --min-tokens 60 --threshold 3 --ignore \"**/*.test.*\" --silent",
     "guard:dead": "knip",
     "verify": "bun run lint && bun run typecheck && bun run test && bun run guard:tokens && bun run guard:dupes && bun run build",
     "setup:devnet": "bun scripts/setup-devnet.ts",
-    "program:build:devnet": "CARGO_TARGET_DIR=target/sbf-v3 cargo build-sbf --manifest-path programs/channels/Cargo.toml --tools-version v1.58 --arch v3 --sbf-out-dir target/devnet"
+    "program:build:devnet": "CARGO_TARGET_DIR=$PWD/target/sbf-v3 cargo build-sbf --manifest-path programs/noyna/Cargo.toml --tools-version v1.58 --arch v3 --sbf-out-dir target/devnet"
   },
   "devDependencies": {
     "@app/sdk": "*",

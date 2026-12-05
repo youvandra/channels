@@ -1,4 +1,4 @@
-// Every setting the services read. On the box these come from /etc/channels/*.env.
+// Every setting the services read. On the box these come from /etc/noyna/*.env.
 
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -10,15 +10,15 @@ import { z } from "zod";
 const schema = z.object({
   DEVNET_RPC: z.string().url().default("https://api.devnet.solana.com"),
   MAINNET_RPC: z.string().url().default("https://api.mainnet-beta.solana.com"),
-  KEY_DIR: z.string().default(join(homedir(), ".config/channels/devnet")),
+  KEY_DIR: z.string().default(join(homedir(), ".config/noyna/devnet")),
   DATA_DIR: z.string().default(join(import.meta.dirname, "../data")),
 });
 
 export const env = schema.parse(process.env);
 
 export function programId(): PublicKey {
-  const id = current.programs.channels;
-  if (!id) throw new Error("no channels program in deployments.json");
+  const id = current.programs.noyna;
+  if (!id) throw new Error("no noyna program in deployments.json");
   return new PublicKey(id);
 }
 

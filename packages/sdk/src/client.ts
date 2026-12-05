@@ -1,4 +1,4 @@
-// Typed client for the channels program: instruction builders and account readers.
+// Typed client for the noyna program: instruction builders and account readers.
 import { AnchorProvider, BN, type IdlAccounts, Program, type Wallet } from "@coral-xyz/anchor";
 import {
   type Connection,
@@ -9,15 +9,15 @@ import {
   SystemProgram,
   type TransactionInstruction,
 } from "@solana/web3.js";
-import type { Channels } from "./idl/channels";
-import idl from "./idl/channels.json";
+import type { Noyna } from "./idl/noyna";
+import idl from "./idl/noyna.json";
 import { type CallMessage, callMessageBytes } from "./message";
 import { configPda, forecasterPda, forecasterRoomPda, roomPda } from "./pda";
 
-export type ConfigAccount = IdlAccounts<Channels>["config"];
-export type RoomAccount = IdlAccounts<Channels>["room"];
-export type ForecasterAccount = IdlAccounts<Channels>["forecaster"];
-export type ForecasterRoomAccount = IdlAccounts<Channels>["forecasterRoom"];
+export type ConfigAccount = IdlAccounts<Noyna>["config"];
+export type RoomAccount = IdlAccounts<Noyna>["room"];
+export type ForecasterAccount = IdlAccounts<Noyna>["forecaster"];
+export type ForecasterRoomAccount = IdlAccounts<Noyna>["forecasterRoom"];
 
 export const RoomStatus = { Open: 0, Closed: 1, Resolved: 2, Void: 3 } as const;
 export const ForecasterKind = { House: 0, User: 1 } as const;
@@ -56,14 +56,14 @@ function readOnlyWallet(): Wallet {
   };
 }
 
-export class ChannelsClient {
-  readonly program: Program<Channels>;
+export class NoynaClient {
+  readonly program: Program<Noyna>;
   readonly programId: PublicKey;
   readonly config: PublicKey;
 
   constructor(connection: Connection, programId: PublicKey, wallet: Wallet = readOnlyWallet()) {
     const provider = new AnchorProvider(connection, wallet, { commitment: "confirmed" });
-    this.program = new Program<Channels>({ ...(idl as Channels), address: programId.toBase58() }, provider);
+    this.program = new Program<Noyna>({ ...(idl as Noyna), address: programId.toBase58() }, provider);
     this.programId = programId;
     this.config = configPda(programId);
   }

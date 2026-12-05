@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "channels",
+      "name": "noyna",
       "devDependencies": {
         "@app/sdk": "*",
         "@biomejs/biome": "2.6.4",

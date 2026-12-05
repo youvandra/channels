@@ -1,8 +1,8 @@
 //! A room from creation to closed accounts, and the state and time rules on the way.
 mod common;
 
-use channels::errors::ChannelsError as E;
-use channels::state::status;
+use noyna::errors::NoynaError as E;
+use noyna::state::status;
 use common::*;
 use solana_sdk::signature::Signer;
 

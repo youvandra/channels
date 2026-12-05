@@ -1,4 +1,4 @@
-# Channels
+# Noyna
 
 Every call on a live World market, scored on chain against the price at the moment it was made.
 
@@ -14,7 +14,7 @@ bun run dev
 
 ## Program
 
-The on-chain program lives in `programs/channels` (Anchor 0.31.1). The spec is `docs/spec/program.md`.
+The on-chain program lives in `programs/noyna` (Anchor 0.31.1). The spec is `docs/spec/program.md`.
 
 ```bash
 bun run program:test

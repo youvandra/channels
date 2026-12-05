@@ -1,4 +1,4 @@
-//! Channels: every call on a live World market, scored on chain against the price at the
+//! Noyna: every call on a live World market, scored on chain against the price at the
 //! moment it was made. Spec: docs/spec/program.md.
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 #![allow(unexpected_cfgs)]
@@ -18,7 +18,7 @@ pub use state::ConfigParams;
 declare_id!("2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD");
 
 #[program]
-pub mod channels {
+pub mod noyna {
     use super::*;
 
     pub fn initialize(

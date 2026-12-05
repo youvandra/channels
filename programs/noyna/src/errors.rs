@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 
 /// Codes 6000.. in this order; sentences live in @app/core/errors (docs/spec/program.md).
 #[error_code]
-pub enum ChannelsError {
+pub enum NoynaError {
     #[msg("Only the program's upgrade key can set it up.")]
     NotUpgradeAuthority,
     #[msg("Only the admin key can do that.")]

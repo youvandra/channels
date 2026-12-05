@@ -3,7 +3,7 @@
 // packages/config/src/deployments.json. Safe to re-run: every step checks chain state first.
 //
 // Keys: the owner wallet (~/.config/solana/id.json) is upgrade authority, admin and payer.
-// Service keys live outside the repo in ~/.config/channels/devnet/ and are created on first run.
+// Service keys live outside the repo in ~/.config/noyna/devnet/ and are created on first run.
 //
 // Usage: bun scripts/setup-devnet.ts            (RPC_URL overrides the public devnet endpoint)
 
@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { ChannelsClient, PriceSource, RoomKind } from "@app/sdk";
+import { NoynaClient, PriceSource, RoomKind } from "@app/sdk";
 import { Wallet } from "@coral-xyz/anchor";
 import {
   Connection,
@@ -28,9 +28,9 @@ import nacl from "tweetnacl";
 
 const ROOT = join(import.meta.dir, "..");
 const RPC = process.env.RPC_URL ?? "https://api.devnet.solana.com";
-const KEY_DIR = join(homedir(), ".config/channels/devnet");
+const KEY_DIR = join(homedir(), ".config/noyna/devnet");
 const OWNER_PATH = join(homedir(), ".config/solana/id.json");
-const PROGRAM_KEYPAIR = join(ROOT, "target/deploy/channels-keypair.json");
+const PROGRAM_KEYPAIR = join(ROOT, "target/deploy/noyna-keypair.json");
 const DEPLOYMENTS = join(ROOT, "packages/config/src/deployments.json");
 const MEMO = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 const UPGRADEABLE_LOADER = new PublicKey("BPFLoaderUpgradeab1e11111111111111111111111");
@@ -65,7 +65,7 @@ async function main(): Promise<void> {
   const resolver = loadOrCreate("resolver");
   const relayer = loadOrCreate("relayer");
   const houses = HOUSES.map((name) => ({ name, key: loadOrCreate(`house-${name.toLowerCase()}`) }));
-  const client = new ChannelsClient(conn, programId, new Wallet(owner));
+  const client = new NoynaClient(conn, programId, new Wallet(owner));
 
   const programAccount = await conn.getAccountInfo(programId);
   if (!programAccount?.executable)
@@ -128,9 +128,7 @@ async function main(): Promise<void> {
     const memo = new TransactionInstruction({
       programId: MEMO,
       keys: [{ pubkey: owner.publicKey, isSigner: true, isWritable: false }],
-      data: Buffer.from(
-        `channels:v1 prereg program=${programId.toBase58()} scoring.md sha256=${scoringSha256}`,
-      ),
+      data: Buffer.from(`noyna:v1 prereg program=${programId.toBase58()} scoring.md sha256=${scoringSha256}`),
     });
     prereg = { programId: programId.toBase58(), scoringSha256, signature: await send(conn, [memo], [owner]) };
     console.log(`prereg ${prereg.signature}`);
@@ -182,7 +180,7 @@ async function main(): Promise<void> {
   const out = {
     cluster: "devnet",
     genesisHash: genesis,
-    programs: { channels: programId.toBase58() },
+    programs: { noyna: programId.toBase58() },
     config: client.config.toBase58(),
     keys: {
       upgradeAuthority: owner.publicKey.toBase58(),

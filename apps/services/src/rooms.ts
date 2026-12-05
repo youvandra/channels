@@ -1,7 +1,7 @@
 // Opening rooms on devnet for World markets found by discovery, and recording each room's
 // source. The open-rooms CLI and the hourly rollover both run `openRooms`.
 import { keeper } from "@app/config/constants";
-import type { ChannelsClient } from "@app/sdk";
+import type { NoynaClient } from "@app/sdk";
 import type { Keypair } from "@solana/web3.js";
 import { type Connection, PublicKey } from "@solana/web3.js";
 import { send } from "./chain";
@@ -36,7 +36,7 @@ export function mainBudget(registry: RoomEntry[], nowS: number): number {
 }
 
 export type OpenOptions = {
-  client: ChannelsClient;
+  client: NoynaClient;
   keeperKey: Keypair;
   mainnet: Connection;
   found: Discovery;
