@@ -2,7 +2,7 @@
 // Protocol numbers mirror the program's Config defaults (docs/spec/program.md).
 
 export const product = {
-  name: "Channels",
+  name: "Noyna",
   tagline: "Every call, scored.",
 } as const;
 
@@ -21,7 +21,7 @@ export const protocol = {
   maxWindowS: 604_800,
   sigMaxTtlS: 600,
   claimMaxBytes: 140,
-  messageVersion: "channels:v1",
+  messageVersion: "noyna:v1",
 } as const;
 
 export const keeper = {

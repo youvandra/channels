@@ -14,9 +14,9 @@ const base = {
   expiry: 1_765_000_600,
 };
 
-// Same string as message_matches_the_sdk_golden in programs/channels/src/message.rs.
+// Same string as message_matches_the_sdk_golden in programs/noyna/src/message.rs.
 const GOLDEN =
-  "channels:v1|4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi|8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR|CktRuQ2mttgRGkXJtyksdKHjUdc2C4TgDzyB98oEzy8|6300|5e04f6bf33fce832cc4079aacfa12306ff632db243f5b93abeba6f0a8c8e5d68|1765000000000|1765000600";
+  "noyna:v1|4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi|8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR|CktRuQ2mttgRGkXJtyksdKHjUdc2C4TgDzyB98oEzy8|6300|5e04f6bf33fce832cc4079aacfa12306ff632db243f5b93abeba6f0a8c8e5d68|1765000000000|1765000600";
 
 describe("call message", () => {
   it("matches the program byte for byte", () => {

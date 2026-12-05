@@ -1,7 +1,7 @@
 //! Who may call what: every privileged instruction refuses every other key.
 mod common;
 
-use channels::errors::ChannelsError as E;
+use noyna::errors::NoynaError as E;
 use common::*;
 use solana_sdk::signature::{Keypair, Signer};
 
@@ -58,7 +58,7 @@ fn set_config_checks_ranges_and_can_rotate_keys() {
     let mut env = Env::new();
     let admin = env.admin.insecure_clone();
     let base = env.params();
-    let bad: Vec<fn(&mut channels::ConfigParams)> = vec![
+    let bad: Vec<fn(&mut noyna::ConfigParams)> = vec![
         |p| p.q_min_bps = p.q_max_bps,
         |p| p.q_max_bps = 10_001,
         |p| (p.m_min_bps, p.m_max_bps) = (9_000, 8_000),
@@ -105,7 +105,7 @@ fn register_house_checks_name() {
     assert_ok(env.register_house_with(&admin, &k, &"n".repeat(24)));
     let h = env.house("NewsHound");
     let f = env.forecaster(&h.pubkey());
-    assert_eq!(f.kind, channels::state::kind::HOUSE);
+    assert_eq!(f.kind, noyna::state::kind::HOUSE);
     assert_eq!(&f.name[..9], b"NewsHound");
     assert!(f.name[9..].iter().all(|b| *b == 0));
 }
@@ -170,7 +170,7 @@ fn a_house_cannot_post_into_another_houses_seat() {
     let i = solana_sdk::instruction::Instruction {
         program_id: program_id(),
         accounts: anchor_lang::ToAccountMetas::to_account_metas(
-            &channels::accounts::Post {
+            &noyna::accounts::Post {
                 config: config_pda(),
                 room,
                 forecaster: fc_a,
@@ -181,7 +181,7 @@ fn a_house_cannot_post_into_another_houses_seat() {
             },
             None,
         ),
-        data: anchor_lang::InstructionData::data(&channels::instruction::Post {
+        data: anchor_lang::InstructionData::data(&noyna::instruction::Post {
             p_bps: 9_000,
             claim: String::new(),
         }),

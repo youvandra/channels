@@ -2,12 +2,12 @@
  * Program IDL in camelCase format in order to be used in JS/TS.
  *
  * Note that this is only a type helper and is not the actual IDL. The original
- * IDL can be found at `target/idl/channels.json`.
+ * IDL can be found at `target/idl/noyna.json`.
  */
-export type Channels = {
+export type Noyna = {
   address: "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD";
   metadata: {
-    name: "channels";
+    name: "noyna";
     version: "0.1.0";
     spec: "0.1.0";
     description: "Every call on a live World market, scored on chain against the price at the moment it was made.";

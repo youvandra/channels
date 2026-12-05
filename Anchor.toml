@@ -6,14 +6,14 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-channels = "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD"
+noyna = "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD"
 
 [programs.devnet]
-channels = "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD"
+noyna = "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD"
 
 [provider]
 cluster = "devnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "cargo test -p channels"
+test = "cargo test -p noyna"

@@ -1,5 +1,5 @@
 use super::now;
-use crate::errors::ChannelsError;
+use crate::errors::NoynaError;
 use crate::events::{EnrollEvent, PostEvent};
 use crate::state::*;
 use crate::{math, message};
@@ -20,24 +20,24 @@ fn check_post(
     p_bps: u16,
     claim: &str,
 ) -> Result<()> {
-    require!(!cfg.paused_posts, ChannelsError::Paused);
-    require!(room.status == status::OPEN, ChannelsError::RoomNotOpen);
+    require!(!cfg.paused_posts, NoynaError::Paused);
+    require!(room.status == status::OPEN, NoynaError::RoomNotOpen);
     require!(
         room.open_ts <= t && t < room.lock_ts,
-        ChannelsError::OutsideWindow
+        NoynaError::OutsideWindow
     );
     require!(
         t.saturating_sub(room.last_m_ts) <= i64::from(cfg.max_stale_s),
-        ChannelsError::StalePrice
+        NoynaError::StalePrice
     );
     if fr.posted {
         require!(
             t.saturating_sub(fr.last_post_ts) >= i64::from(cfg.min_interval_s),
-            ChannelsError::TooSoon
+            NoynaError::TooSoon
         );
     }
-    require!(p_bps <= 10_000, ChannelsError::BadProbability);
-    require!(claim.len() <= CLAIM_MAX, ChannelsError::ClaimTooLong);
+    require!(p_bps <= 10_000, NoynaError::BadProbability);
+    require!(claim.len() <= CLAIM_MAX, NoynaError::ClaimTooLong);
     Ok(())
 }
 
@@ -67,11 +67,11 @@ fn apply_post(
     fr.post_count = fr
         .post_count
         .checked_add(1)
-        .ok_or_else(|| error!(ChannelsError::MathOverflow))?;
+        .ok_or_else(|| error!(NoynaError::MathOverflow))?;
     fc.posts = fc
         .posts
         .checked_add(1)
-        .ok_or_else(|| error!(ChannelsError::MathOverflow))?;
+        .ok_or_else(|| error!(NoynaError::MathOverflow))?;
     Ok((q_prev, seg.q))
 }
 
@@ -79,7 +79,7 @@ fn bump_forecasters(room: &mut Room) -> Result<()> {
     room.forecasters = room
         .forecasters
         .checked_add(1)
-        .ok_or_else(|| error!(ChannelsError::MathOverflow))?;
+        .ok_or_else(|| error!(NoynaError::MathOverflow))?;
     Ok(())
 }
 
@@ -93,7 +93,7 @@ pub struct Enroll<'info> {
     #[account(
         seeds = [FORECASTER_SEED, authority.key().as_ref()],
         bump = forecaster.bump,
-        constraint = forecaster.kind == kind::HOUSE @ ChannelsError::NotHouse
+        constraint = forecaster.kind == kind::HOUSE @ NoynaError::NotHouse
     )]
     pub forecaster: Account<'info, Forecaster>,
     #[account(
@@ -112,10 +112,10 @@ pub struct Enroll<'info> {
 pub fn handle_enroll(ctx: Context<Enroll>) -> Result<()> {
     let t = now()?;
     let room = &mut ctx.accounts.room;
-    require!(room.status == status::OPEN, ChannelsError::RoomNotOpen);
+    require!(room.status == status::OPEN, NoynaError::RoomNotOpen);
     require!(
         t < enroll_deadline(&ctx.accounts.config, room)?,
-        ChannelsError::EnrollClosed
+        NoynaError::EnrollClosed
     );
     bump_forecasters(room)?;
 
@@ -146,7 +146,7 @@ pub struct Post<'info> {
         mut,
         seeds = [FORECASTER_SEED, authority.key().as_ref()],
         bump = forecaster.bump,
-        constraint = forecaster.kind == kind::HOUSE @ ChannelsError::NotHouse
+        constraint = forecaster.kind == kind::HOUSE @ NoynaError::NotHouse
     )]
     pub forecaster: Account<'info, Forecaster>,
     #[account(
@@ -201,7 +201,7 @@ pub struct SignedCall {
 #[derive(Accounts)]
 #[instruction(call: SignedCall)]
 pub struct PostSigned<'info> {
-    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = relayer @ ChannelsError::NotRelayer)]
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = relayer @ NoynaError::NotRelayer)]
     pub config: Box<Account<'info, Config>>,
     #[account(mut)]
     pub relayer: Signer<'info>,
@@ -235,7 +235,7 @@ pub fn handle_post_signed(mut ctx: Context<PostSigned>, call: SignedCall) -> Res
     let fc_new = a.forecaster.authority == Pubkey::default();
     require!(
         fc_new || a.forecaster.kind == kind::USER,
-        ChannelsError::HouseKey
+        NoynaError::HouseKey
     );
 
     let claim_hash = hash(call.claim.as_bytes()).to_bytes();
@@ -256,11 +256,11 @@ pub fn handle_post_signed(mut ctx: Context<PostSigned>, call: SignedCall) -> Res
     let horizon = t.saturating_add(i64::from(a.config.sig_max_ttl_s));
     require!(
         t <= call.expiry && call.expiry <= horizon,
-        ChannelsError::Expired
+        NoynaError::Expired
     );
     require!(
         fc_new || call.nonce > a.forecaster.last_nonce,
-        ChannelsError::Replay
+        NoynaError::Replay
     );
 
     if fc_new {

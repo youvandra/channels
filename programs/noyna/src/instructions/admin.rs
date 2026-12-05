@@ -1,5 +1,5 @@
-use crate::errors::ChannelsError;
-use crate::program::Channels;
+use crate::errors::NoynaError;
+use crate::program::Noyna;
 use crate::state::*;
 use anchor_lang::prelude::*;
 
@@ -9,9 +9,9 @@ pub struct Initialize<'info> {
     pub config: Account<'info, Config>,
     #[account(mut)]
     pub authority: Signer<'info>,
-    #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ ChannelsError::NotUpgradeAuthority)]
-    pub program: Program<'info, Channels>,
-    #[account(constraint = program_data.upgrade_authority_address == Some(authority.key()) @ ChannelsError::NotUpgradeAuthority)]
+    #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ NoynaError::NotUpgradeAuthority)]
+    pub program: Program<'info, Noyna>,
+    #[account(constraint = program_data.upgrade_authority_address == Some(authority.key()) @ NoynaError::NotUpgradeAuthority)]
     pub program_data: Account<'info, ProgramData>,
     pub system_program: Program<'info, System>,
 }
@@ -35,13 +35,13 @@ pub fn handle_initialize(
 
 #[derive(Accounts)]
 pub struct AdminOnly<'info> {
-    #[account(mut, seeds = [CONFIG_SEED], bump = config.bump, has_one = admin @ ChannelsError::NotAdmin)]
+    #[account(mut, seeds = [CONFIG_SEED], bump = config.bump, has_one = admin @ NoynaError::NotAdmin)]
     pub config: Account<'info, Config>,
     pub admin: Signer<'info>,
 }
 
 pub fn handle_set_config(ctx: Context<AdminOnly>, params: ConfigParams) -> Result<()> {
-    require!(params.is_sane(), ChannelsError::BadConfig);
+    require!(params.is_sane(), NoynaError::BadConfig);
     ctx.accounts.config.apply(&params);
     Ok(())
 }
@@ -56,7 +56,7 @@ pub fn handle_set_pause(ctx: Context<AdminOnly>, posts: bool, rooms: bool) -> Re
 #[derive(Accounts)]
 #[instruction(authority: Pubkey)]
 pub struct RegisterHouse<'info> {
-    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = admin @ ChannelsError::NotAdmin)]
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = admin @ NoynaError::NotAdmin)]
     pub config: Account<'info, Config>,
     #[account(
         init,
@@ -77,7 +77,7 @@ pub fn handle_register_house(
     name: String,
 ) -> Result<()> {
     let bytes = name.as_bytes();
-    require!(bytes.len() <= NAME_LEN, ChannelsError::NameTooLong);
+    require!(bytes.len() <= NAME_LEN, NoynaError::NameTooLong);
     let fc = &mut ctx.accounts.forecaster;
     fc.authority = authority;
     fc.kind = kind::HOUSE;

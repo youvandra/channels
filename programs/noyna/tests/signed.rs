@@ -2,7 +2,7 @@
 mod common;
 
 use anchor_lang::solana_program::hash::hash;
-use channels::errors::ChannelsError as E;
+use noyna::errors::NoynaError as E;
 use common::*;
 use solana_sdk::signature::{Keypair, Signer};
 
@@ -30,7 +30,7 @@ fn signed_call_creates_the_user_and_posts() {
     let f = env.forecaster(&user.pubkey());
     assert_eq!(
         (f.kind, f.last_nonce, f.posts),
-        (channels::state::kind::USER, 1_765_000_000_000, 1)
+        (noyna::state::kind::USER, 1_765_000_000_000, 1)
     );
     let fr = env.fr(&room, &user.pubkey());
     assert!(fr.posted && !fr.late);
@@ -137,7 +137,7 @@ fn arguments_must_match_what_was_signed() {
     let (mut env, room, user) = setup();
     let call = Call::new(room, 6_300, 1, T0 + 60);
     let relayer = env.relayer.insecure_clone();
-    let tamper: Vec<fn(&mut channels::SignedCall)> = vec![
+    let tamper: Vec<fn(&mut noyna::SignedCall)> = vec![
         |c| c.p_bps = 9_000,
         |c| c.claim = "Something else.".into(),
         |c| c.nonce = 2,

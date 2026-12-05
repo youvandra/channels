@@ -7,12 +7,12 @@ A user makes a call by signing a plain text message in their wallet (`signMessag
 UTF-8, fields joined by `|`, no spaces, no trailing newline:
 
 ```
-channels:v1|<genesis>|<program>|<room>|<p_bps>|<claim_hash>|<nonce>|<expiry>
+noyna:v1|<genesis>|<program>|<room>|<p_bps>|<claim_hash>|<nonce>|<expiry>
 ```
 
 | Field | Encoding | Rule |
 |---|---|---|
-| `channels:v1` | literal | version tag; a new format gets `v2` |
+| `noyna:v1` | literal | version tag; a new format gets `v2` |
 | genesis | base58 | genesis hash of the cluster the program runs on (`Config.genesis_hash`) |
 | program | base58 | program id |
 | room | base58 | Room PDA address |
@@ -24,7 +24,7 @@ channels:v1|<genesis>|<program>|<room>|<p_bps>|<claim_hash>|<nonce>|<expiry>
 Example (devnet genesis; program and room are placeholders until T05 deploys):
 
 ```
-channels:v1|EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG|<program id>|<room address>|6300|5e04f6bf33fce832cc4079aacfa12306ff632db243f5b93abeba6f0a8c8e5d68|1765000000000|1765000600
+noyna:v1|EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG|<program id>|<room address>|6300|5e04f6bf33fce832cc4079aacfa12306ff632db243f5b93abeba6f0a8c8e5d68|1765000000000|1765000600
 ```
 
 The claim hash above is sha256 of `Starting lineup posted; their center is out.` (printed by `scripts/vectors.py`).

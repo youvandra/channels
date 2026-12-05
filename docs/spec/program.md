@@ -1,4 +1,4 @@
-# Program spec: `channels` (Anchor 0.31.1)
+# Program spec: `noyna` (Anchor 0.31.1)
 
 The program keeps every room, every call and every score on chain. Later code implements this file as written. A change here needs a dated line in `notes/decisions.md` and an update to every consumer in the same commit.
 

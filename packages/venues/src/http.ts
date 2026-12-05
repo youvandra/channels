@@ -18,7 +18,7 @@ export async function getJson<T = unknown>(
   headers: Record<string, string> = {},
 ): Promise<Fetched<T>> {
   const res = await fetch(url, {
-    headers: { accept: "application/json", "user-agent": "channels/0.1", ...headers },
+    headers: { accept: "application/json", "user-agent": "noyna/0.1", ...headers },
     signal: AbortSignal.timeout(venues.httpTimeoutMs),
   });
   const body = await res.text();

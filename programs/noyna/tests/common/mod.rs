@@ -5,9 +5,9 @@
 use anchor_lang::prelude::Pubkey;
 use anchor_lang::solana_program::bpf_loader_upgradeable::{self, UpgradeableLoaderState};
 use anchor_lang::{system_program, AccountDeserialize, InstructionData, ToAccountMetas};
-use channels::errors::ChannelsError;
-use channels::state::*;
-use channels::{accounts as acc, instruction as ix, CreateRoomArgs, SignedCall};
+use noyna::errors::NoynaError;
+use noyna::state::*;
+use noyna::{accounts as acc, instruction as ix, CreateRoomArgs, SignedCall};
 use litesvm::types::TransactionResult;
 use litesvm::LiteSVM;
 use solana_sdk::account::Account;
@@ -21,7 +21,7 @@ pub const GENESIS: [u8; 32] = [9u8; 32];
 pub const NO_HASH: [u8; 32] = [0u8; 32];
 
 pub fn program_id() -> Pubkey {
-    channels::ID
+    noyna::ID
 }
 
 pub fn config_pda() -> Pubkey {
@@ -49,7 +49,7 @@ pub fn event_authority() -> Pubkey {
 }
 
 /// Anchor error number for a program error.
-pub fn code(e: ChannelsError) -> u32 {
+pub fn code(e: NoynaError) -> u32 {
     match anchor_lang::error::Error::from(e) {
         anchor_lang::error::Error::AnchorError(a) => a.error_code_number,
         anchor_lang::error::Error::ProgramError(_) => u32::MAX,
@@ -67,7 +67,7 @@ pub fn custom_code(res: &TransactionResult) -> Option<u32> {
 }
 
 #[track_caller]
-pub fn assert_err(res: TransactionResult, e: ChannelsError) {
+pub fn assert_err(res: TransactionResult, e: NoynaError) {
     let want = code(e);
     match &res {
         Ok(_) => panic!("expected {e:?} ({want}), transaction succeeded"),
@@ -543,10 +543,10 @@ impl Env {
 fn deploy(svm: &mut LiteSVM, authority: &Pubkey) {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../target/deploy/channels.so"
+        "/../../target/deploy/noyna.so"
     );
     let elf =
-        std::fs::read(path).expect("target/deploy/channels.so missing: run `anchor build` first");
+        std::fs::read(path).expect("target/deploy/noyna.so missing: run `anchor build` first");
     let (program_data, _) =
         Pubkey::find_program_address(&[program_id().as_ref()], &bpf_loader_upgradeable::id());
 
@@ -614,7 +614,7 @@ impl Call {
 
     pub fn message(&self) -> Vec<u8> {
         let claim_hash = anchor_lang::solana_program::hash::hash(self.claim.as_bytes()).to_bytes();
-        channels::message::build(
+        noyna::message::build(
             &self.genesis,
             &self.program,
             &self.room,

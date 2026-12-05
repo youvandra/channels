@@ -1,5 +1,5 @@
 use super::now;
-use crate::errors::ChannelsError;
+use crate::errors::NoynaError;
 use crate::events::{PriceEvent, ResolveEvent, RoomCreated};
 use crate::math;
 use crate::state::*;
@@ -21,7 +21,7 @@ pub struct CreateRoomArgs {
 #[derive(Accounts)]
 #[instruction(args: CreateRoomArgs)]
 pub struct CreateRoom<'info> {
-    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = keeper @ ChannelsError::NotKeeper)]
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = keeper @ NoynaError::NotKeeper)]
     pub config: Account<'info, Config>,
     #[account(
         init,
@@ -39,22 +39,22 @@ pub struct CreateRoom<'info> {
 pub fn handle_create_room(ctx: Context<CreateRoom>, args: CreateRoomArgs) -> Result<()> {
     let cfg = &ctx.accounts.config;
     let t = now()?;
-    require!(!cfg.paused_rooms, ChannelsError::Paused);
+    require!(!cfg.paused_rooms, NoynaError::Paused);
     require!(
         args.kind <= 1 && args.price_source <= 1,
-        ChannelsError::BadConfig
+        NoynaError::BadConfig
     );
     require!(
         args.source_ref.len() <= SOURCE_REF_MAX,
-        ChannelsError::BadConfig
+        NoynaError::BadConfig
     );
     require!(
         args.open_ts >= t.saturating_sub(300),
-        ChannelsError::OpenInPast
+        NoynaError::OpenInPast
     );
     require!(
         args.close_ts.saturating_sub(args.open_ts) <= i64::from(cfg.max_window_s),
-        ChannelsError::WindowTooLong
+        NoynaError::WindowTooLong
     );
     let lock_ts = math::lock_ts(
         args.open_ts,
@@ -64,11 +64,11 @@ pub fn handle_create_room(ctx: Context<CreateRoom>, args: CreateRoomArgs) -> Res
     )?;
     require!(
         lock_ts.saturating_sub(args.open_ts) >= 600,
-        ChannelsError::WindowTooShort
+        NoynaError::WindowTooShort
     );
     require!(
         (cfg.m_min_bps..=cfg.m_max_bps).contains(&args.first_m),
-        ChannelsError::PriceOutOfRange
+        NoynaError::PriceOutOfRange
     );
 
     let room = &mut ctx.accounts.room;
@@ -104,7 +104,7 @@ pub fn handle_create_room(ctx: Context<CreateRoom>, args: CreateRoomArgs) -> Res
 #[event_cpi]
 #[derive(Accounts)]
 pub struct UpdatePrice<'info> {
-    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = keeper @ ChannelsError::NotKeeper)]
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = keeper @ NoynaError::NotKeeper)]
     pub config: Account<'info, Config>,
     #[account(mut, seeds = [ROOM_SEED, room.world_market.as_ref()], bump = room.bump)]
     pub room: Account<'info, Room>,
@@ -119,15 +119,15 @@ pub fn handle_update_price(
     let cfg = &ctx.accounts.config;
     let room = &mut ctx.accounts.room;
     let t = now()?;
-    require!(room.status == status::OPEN, ChannelsError::RoomNotOpen);
-    require!(t < room.lock_ts, ChannelsError::RoomLocked);
+    require!(room.status == status::OPEN, NoynaError::RoomNotOpen);
+    require!(t < room.lock_ts, NoynaError::RoomLocked);
     require!(
         t.saturating_sub(room.last_m_ts) >= i64::from(cfg.tick_min_s),
-        ChannelsError::TickTooSoon
+        NoynaError::TickTooSoon
     );
     require!(
         (cfg.m_min_bps..=cfg.m_max_bps).contains(&m_bps),
-        ChannelsError::PriceOutOfRange
+        NoynaError::PriceOutOfRange
     );
 
     let prev_m = room.last_m;
@@ -156,8 +156,8 @@ pub struct FinalizeRoom<'info> {
 pub fn handle_finalize_room(ctx: Context<FinalizeRoom>) -> Result<()> {
     let room = &mut ctx.accounts.room;
     let t = now()?;
-    require!(room.status == status::OPEN, ChannelsError::RoomNotOpen);
-    require!(t >= room.lock_ts, ChannelsError::NotLocked);
+    require!(room.status == status::OPEN, NoynaError::RoomNotOpen);
+    require!(t >= room.lock_ts, NoynaError::NotLocked);
     let mut clock = room.clock();
     clock.integrate(room.lock_ts)?;
     room.set_clock(&clock);
@@ -168,7 +168,7 @@ pub fn handle_finalize_room(ctx: Context<FinalizeRoom>) -> Result<()> {
 #[event_cpi]
 #[derive(Accounts)]
 pub struct Resolve<'info> {
-    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = resolver @ ChannelsError::NotResolver)]
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = resolver @ NoynaError::NotResolver)]
     pub config: Account<'info, Config>,
     #[account(mut, seeds = [ROOM_SEED, room.world_market.as_ref()], bump = room.bump)]
     pub room: Account<'info, Room>,
@@ -182,8 +182,8 @@ pub fn handle_resolve(
     snapshot_hash: [u8; 32],
 ) -> Result<()> {
     let room = &mut ctx.accounts.room;
-    require!(room.status == status::CLOSED, ChannelsError::NotClosed);
-    require!(outcome_bps <= 10_000, ChannelsError::BadProbability);
+    require!(room.status == status::CLOSED, NoynaError::NotClosed);
+    require!(outcome_bps <= 10_000, NoynaError::BadProbability);
     room.status = status::RESOLVED;
     room.outcome_bps = outcome_bps;
     room.resolved_slot = mainnet_slot;
@@ -203,7 +203,7 @@ pub fn handle_resolve(
 #[event_cpi]
 #[derive(Accounts)]
 pub struct VoidRoom<'info> {
-    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = admin @ ChannelsError::NotAdmin)]
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = admin @ NoynaError::NotAdmin)]
     pub config: Account<'info, Config>,
     #[account(mut, seeds = [ROOM_SEED, room.world_market.as_ref()], bump = room.bump)]
     pub room: Account<'info, Room>,
@@ -217,12 +217,12 @@ pub fn handle_void_room(ctx: Context<VoidRoom>, reason: u8) -> Result<()> {
     let t = now()?;
     require!(
         room.status == status::OPEN || room.status == status::CLOSED,
-        ChannelsError::RoomNotOpen
+        NoynaError::RoomNotOpen
     );
-    require!((1..=2).contains(&reason), ChannelsError::BadConfig);
+    require!((1..=2).contains(&reason), NoynaError::BadConfig);
     require!(
         t >= room.close_ts.saturating_add(i64::from(cfg.void_after_s)),
-        ChannelsError::VoidTooEarly
+        NoynaError::VoidTooEarly
     );
     room.status = status::VOID;
     emit_cpi!(ResolveEvent {
@@ -256,11 +256,11 @@ pub fn handle_close_room(ctx: Context<CloseRoom>) -> Result<()> {
     let room = &ctx.accounts.room;
     require!(
         room.status == status::RESOLVED || room.status == status::VOID,
-        ChannelsError::NotResolved
+        NoynaError::NotResolved
     );
     require!(
         room.scored == room.forecasters,
-        ChannelsError::OpenForecasters
+        NoynaError::OpenForecasters
     );
     Ok(())
 }
