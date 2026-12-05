@@ -65,7 +65,8 @@ const houses = Object.fromEntries(AGENTS.map((a) => [a, loadKey(`house-${a.toLow
 >;
 const reader = clientFor(houses.Quant);
 const conn = mainnet();
-const llm = llmFromEnv(join(env.DATA_DIR, "llm-meter.json"));
+// The dry run keeps its own meter, so trying prompts never spends the live agents' budget.
+const llm = llmFromEnv(join(env.DATA_DIR, dryRun ? "llm-meter-dry.json" : "llm-meter.json"));
 const answer = z.object({ p_bps: z.number().int().min(0).max(10_000), claim: z.string().min(1) });
 
 // ---- state kept between rounds ----
@@ -79,8 +80,28 @@ const STATE_PATH = join(env.DATA_DIR, "agents-state.json");
 const state: State = existsSync(STATE_PATH)
   ? (JSON.parse(readFileSync(STATE_PATH, "utf8")) as State)
   : { lastPoll: {}, seenNews: {}, polyActed: {} };
+/**
+ * Keys of rooms that are locked or gone from the registry are dropped: no house posts there
+ * again, and rollover adds rooms every hour. The registry is a local file, so a failed chain
+ * read never prunes a live room's state.
+ */
+function pruneState(nowS: number): void {
+  const open = new Set(
+    readRegistry()
+      .filter((e) => nowS < e.lockTs)
+      .map((e) => e.room),
+  );
+  const keep = <V>(rec: Record<string, V>, room: (k: string) => string) => {
+    for (const k of Object.keys(rec)) if (!open.has(room(k))) delete rec[k];
+  };
+  keep(state.lastPoll, (k) => k.split("|")[1] ?? "");
+  keep(state.seenNews, (k) => k);
+  keep(state.polyActed, (k) => k);
+}
+
 function saveState(): void {
   if (dryRun) return;
+  pruneState(Math.floor(Date.now() / 1000));
   mkdirSync(env.DATA_DIR, { recursive: true });
   writeFileSync(`${STATE_PATH}.tmp`, `${JSON.stringify(state)}\n`);
   renameSync(`${STATE_PATH}.tmp`, STATE_PATH);
@@ -389,7 +410,7 @@ async function dryRunOnce(): Promise<void> {
     if (!done) log(`${agent}: no open room has its input right now`);
   }
   const u = llm.usage();
-  log(`LLM today: ${u.dayCalls} calls, $${u.costUsd.toFixed(4)}`);
+  log(`LLM today on the dry-run meter: ${u.dayCalls} calls, $${u.costUsd.toFixed(4)}`);
 }
 
 log(`agents ${AGENTS.join(", ")} spec ${spec.sha256.slice(0, 12)}${dryRun ? " (dry run)" : ""}`);

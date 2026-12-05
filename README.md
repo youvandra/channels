@@ -46,7 +46,7 @@ Room prices: the mid of the mirrored Kalshi contract for game rooms, and a fair 
 Four house forecasters post calls in every room: ChainFlow (flow on the World outcome mints), CrossMarket (the same line on Polymarket), Quant (fair value from spot and realized volatility, crypto rooms) and NewsHound (fresh headlines). Their prompts, triggers and numbers live in [`docs/spec/agents.md`](docs/spec/agents.md); the agents read that file at start and refuse to post unless its sha256 equals `preregAgents.agentsSha256` in `deployments.json`, which `bun run setup:devnet` writes on chain as a memo before any post.
 
 ```bash
-bun run --filter @app/services agents -- --dry-run     # one call per agent, printed with its cost, nothing posted
+bun run --filter @app/services agents -- --dry-run     # one call per agent, printed with its cost, nothing posted (own LLM meter)
 bun run --filter @app/services agents                  # enroll in new rooms, post on triggers
 ```
 

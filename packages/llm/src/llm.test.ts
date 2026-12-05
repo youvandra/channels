@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -101,6 +101,16 @@ describe("Llm", () => {
     expect(await echo('{"p_bps":1}', 5_000)).toEqual({ text: '{"p_bps":1}', costUsd: 0 });
     await expect(cliProvider("sleep 5")("x", 100)).rejects.toThrow(/timed out/);
     await expect(cliProvider("exit 3")("x", 5_000)).rejects.toThrow(/exit 3/);
+  });
+
+  it("kills every process the command started when it times out", async () => {
+    const pidFile = join(mkdtempSync(join(tmpdir(), "llm-")), "pid");
+    // The inner shell records its pid, then becomes `sleep`, behind a pipe that `sh` cannot exec.
+    const cmd = `sh -c 'echo $$ > ${pidFile}; exec sleep 30' | cat`;
+    await expect(cliProvider(cmd)("x", 300)).rejects.toThrow(/timed out/);
+    const pid = Number(readFileSync(pidFile, "utf8"));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(() => process.kill(pid, 0)).toThrow();
   });
 
   it("reports the exit code when the command never reads its stdin", async () => {

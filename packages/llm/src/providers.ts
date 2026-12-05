@@ -11,11 +11,17 @@ export class ProviderError extends Error {}
 export function cliProvider(command: string): Provider {
   return (prompt, timeoutMs) =>
     new Promise((resolve, reject) => {
-      const child = spawn("sh", ["-c", command], { stdio: ["pipe", "pipe", "pipe"] });
+      // Its own process group, so a timeout kills everything the shell started (a pipeline, or
+      // `cd x && cmd`), not only `sh`; a survivor would keep spending after the call failed.
+      const child = spawn("sh", ["-c", command], { stdio: ["pipe", "pipe", "pipe"], detached: true });
       let out = "";
       let err = "";
       const timer = setTimeout(() => {
-        child.kill("SIGKILL");
+        try {
+          if (child.pid) process.kill(-child.pid, "SIGKILL");
+        } catch {
+          child.kill("SIGKILL"); // the group is already gone, or this platform has none
+        }
         reject(new ProviderError(`timed out after ${timeoutMs} ms`));
       }, timeoutMs);
       child.stdout.on("data", (d: Buffer) => {
