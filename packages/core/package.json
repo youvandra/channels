@@ -6,7 +6,8 @@
     "./copy": "./src/copy.ts",
     "./errors": "./src/errors.ts",
     "./format": "./src/format.ts",
-    "./schemas": "./src/schemas.ts"
+    "./schemas": "./src/schemas.ts",
+    "./significance": "./src/significance.ts"
   },
   "dependencies": {
     "@app/config": "*",

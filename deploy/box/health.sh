@@ -3,7 +3,7 @@
 # "ok" is true only when all of them are active. An uptime monitor checks for "ok":true.
 set -euo pipefail
 
-SERVICES=(keeper rollover resolver crank agents)
+SERVICES=(keeper rollover resolver crank agents indexer api)
 ok=true
 units="{}"
 for s in "${SERVICES[@]}"; do

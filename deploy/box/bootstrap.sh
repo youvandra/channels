@@ -15,7 +15,7 @@ HOST=${HOST:?HOST=<ip-with-dashes>.sslip.io or a domain}
 BACKUP_BUCKET=${BACKUP_BUCKET:?}
 REPO=${REPO:-https://github.com/youvandra/noyna.git}
 BUN_VERSION=${BUN_VERSION:-1.3.14}
-SERVICES=(keeper rollover resolver crank agents)
+SERVICES=(keeper rollover resolver crank agents indexer api)
 # SSM runs commands without HOME, which the bun installer and caddy read.
 export DEBIAN_FRONTEND=noninteractive AWS_REGION=${AWS_REGION:-us-east-1} HOME=${HOME:-/root}
 log() { printf '[bootstrap] %s\n' "$*"; }
@@ -76,6 +76,8 @@ chown noyna:noyna /etc/noyna/keys/*.json && chmod 0600 /etc/noyna/keys/*.json
   echo "DATA_DIR=/var/lib/noyna/data"
   echo "NEWS_SOURCE=coingecko"
   echo "BACKUP_BUCKET=$BACKUP_BUCKET"
+  echo "DATABASE_URL=postgres:///noyna?host=/var/run/postgresql"
+  echo "GIT_SHA=$(git -C /opt/noyna rev-parse --short HEAD)"
   aws ssm get-parameters-by-path --path /noyna/devnet/env --with-decryption \
     --query 'Parameters[].[Name,Value]' --output json |
     jq -r '.[] | "\(.[0] | split("/") | last)=\(.[1])"'
@@ -85,16 +87,23 @@ rm /etc/noyna/services.env.new
 # Rules only until an LLM is set up on the box by hand.
 [ -f /etc/noyna/llm.env ] || install -o root -g noyna -m 0640 /dev/stdin /etc/noyna/llm.env <<<"LLM_PROVIDER=none"
 
-# ---- database (the indexer uses it from T10) ----
+# ---- database: indexer writes, api reads ----
 sudo -u postgres psql -tAc "select 1 from pg_roles where rolname='noyna'" | grep -q 1 ||
   sudo -u postgres createuser noyna
 sudo -u postgres psql -tAc "select 1 from pg_database where datname='noyna'" | grep -q 1 ||
   sudo -u postgres createdb -O noyna noyna
+log "migrate"
+(cd /opt/noyna && sudo -u noyna env DATABASE_URL="postgres:///noyna?host=/var/run/postgresql" \
+  /usr/local/bin/bun run --filter @app/db migrate >/dev/null)
 
 # ---- services, health, backup ----
 install -m 0644 deploy/systemd/noyna@.service deploy/systemd/noyna-health.service \
   deploy/systemd/noyna-health.timer deploy/systemd/noyna-backup.service \
   deploy/systemd/noyna-backup.timer /etc/systemd/system/
+for d in deploy/systemd/noyna@*.service.d; do
+  install -d "/etc/systemd/system/$(basename "$d")"
+  install -m 0644 "$d"/*.conf "/etc/systemd/system/$(basename "$d")/"
+done
 systemctl daemon-reload
 for s in "${SERVICES[@]}"; do systemctl enable -q "noyna@$s"; systemctl restart "noyna@$s"; done
 systemctl enable -q --now noyna-health.timer noyna-backup.timer
@@ -107,4 +116,4 @@ systemctl reload-or-restart caddy
 
 sleep 5
 for s in "${SERVICES[@]}"; do printf '%-10s %s\n' "$s" "$(systemctl is-active "noyna@$s")"; done
-log "done: https://$HOST/health"
+log "done: https://$HOST/health and https://$HOST/api/health"
