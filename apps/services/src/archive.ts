@@ -46,3 +46,27 @@ export function archiveQuote(q: ArchivedQuote, dir = env.DATA_DIR): { path: stri
 export function archivePath(room: string, sourceHash: Uint8Array, dir = env.DATA_DIR): string {
   return join(dir, "archive", room, `${Buffer.from(sourceHash).toString("hex")}.json`);
 }
+
+export type WorldSnapshot = { worldMarket: string; slot: number; data: Uint8Array };
+
+/**
+ * The World market account the resolver read, saved as `archive/<room>/<sha256>.bin` where the
+ * hash is over the raw account bytes: it is the room's on-chain `snapshot_hash`, and anyone can
+ * re-check it against mainnet history at `slot`.
+ */
+export function archiveSnapshot(
+  room: string,
+  s: WorldSnapshot,
+  dir = env.DATA_DIR,
+): { path: string; hash: Buffer } {
+  const folder = join(dir, "archive", room);
+  mkdirSync(folder, { recursive: true });
+  const hash = sha256(s.data);
+  const path = join(folder, `${hash.toString("hex")}.bin`);
+  writeFileSync(path, s.data);
+  writeFileSync(
+    join(folder, `${hash.toString("hex")}.meta.json`),
+    `${JSON.stringify({ worldMarket: s.worldMarket, slot: s.slot })}\n`,
+  );
+  return { path, hash };
+}

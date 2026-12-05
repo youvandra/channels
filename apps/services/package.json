@@ -5,7 +5,10 @@
   "scripts": {
     "discover": "bun src/cli/discover.ts",
     "open-rooms": "bun src/cli/open-rooms.ts",
-    "keeper": "bun src/keeper.ts"
+    "keeper": "bun src/keeper.ts",
+    "rollover": "bun src/rollover.ts",
+    "resolver": "bun src/resolver.ts",
+    "crank": "bun src/crank.ts"
   },
   "dependencies": {
     "@app/config": "*",
