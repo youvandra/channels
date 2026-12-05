@@ -29,8 +29,19 @@ const GDELT_CACHE_MS = 300_000;
 let gdeltNext = 0;
 const gdeltCache = new Map<string, { at: number; items: NewsItem[] }>();
 
-/** Recent English news for a query, newest first. */
+/** News index NewsHound reads, from NEWS_SOURCE. "none" (the default) means no news at all. */
+export type NewsSource = "none" | "gdelt";
+export function newsSource(): NewsSource {
+  return process.env.NEWS_SOURCE === "gdelt" ? "gdelt" : "none";
+}
+
+/** Recent English news for a query, newest first; empty when no news source is set. */
 export async function readNews(query: string, max = 20, timespan = "24h"): Promise<NewsItem[]> {
+  if (newsSource() === "none") return [];
+  return readGdelt(query, max, timespan);
+}
+
+async function readGdelt(query: string, max: number, timespan: string): Promise<NewsItem[]> {
   const q = encodeURIComponent(`${query} sourcelang:english`);
   const url = `${venues.gdeltApi}?query=${q}&mode=artlist&format=json&sort=datedesc&maxrecords=${max}&timespan=${timespan}`;
   const hit = gdeltCache.get(url);

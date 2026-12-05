@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { rpcCall } from "./http";
-import { gdeltTime } from "./inputs";
+import { gdeltTime, newsSource, readNews } from "./inputs";
 import { type KalshiEvent, kalshiMid } from "./kalshi";
 import { kalshiLines, matchWorldLine, parseWorldLine } from "./match";
 import { normCdf, readSpot, readWindowOpen, upFairBps } from "./spot";
@@ -181,6 +181,14 @@ describe("news", () => {
   it("reads GDELT timestamps", () => {
     expect(gdeltTime("20261205T113000Z")).toBe(Date.UTC(2026, 11, 5, 11, 30, 0));
     expect(gdeltTime("bad")).toBeNaN();
+  });
+
+  it("reads no news and makes no request when no news source is set", async () => {
+    vi.stubEnv("NEWS_SOURCE", "");
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    expect(newsSource()).toBe("none");
+    expect(await readNews("bitcoin")).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
 

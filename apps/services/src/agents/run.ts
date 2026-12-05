@@ -11,6 +11,7 @@ import { current } from "@app/config/deployments";
 import { llmFromEnv } from "@app/llm";
 import { RoomStatus } from "@app/sdk";
 import {
+  newsSource,
   readCloses,
   readMintFlow,
   readNews,
@@ -213,6 +214,7 @@ async function readInput(agent: AgentName, room: LiveRoom, nowS: number): Promis
       };
     }
     case "NewsHound": {
+      if (newsSource() === "none") return null;
       const query = newsQuery(entry.title, source.type === "spot" ? source.asset : null);
       if (!query) return null;
       const items = await readNews(query, 20, "1h");

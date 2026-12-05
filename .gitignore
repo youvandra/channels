@@ -13,7 +13,7 @@ video/
 
 # Private planning, never published
 notes/
-AGENTS.md
+/AGENTS.md
 
 # Rust and Anchor build output
 target/
