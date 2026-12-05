@@ -305,6 +305,8 @@ async function round(): Promise<void> {
   await enrollAll(rooms, nowS);
   const jobs: Job[] = [];
   for (const room of rooms) {
+    // Rooms are created ahead of time; calls are refused until the room opens (OutsideWindow).
+    if (nowS < room.openTs) continue;
     for (const agent of AGENTS) {
       if (!due(agent, room, nowS)) continue;
       state.lastPoll[`${agent}|${room.entry.room}`] = nowS;
@@ -332,6 +334,7 @@ async function dryRunOnce(): Promise<void> {
   for (const agent of AGENTS) {
     let done = false;
     for (const room of rooms) {
+      if (nowS < room.openTs) continue;
       const input = await readInput(agent, room, nowS).catch((e: unknown) => {
         log(`${agent} ${room.entry.title}: input failed ${String(e)}`);
         return null;
