@@ -215,9 +215,10 @@ async function readInput(agent: AgentName, room: LiveRoom, nowS: number): Promis
     }
     case "NewsHound": {
       if (newsSource() === "none") return null;
-      const query = newsQuery(entry.title, source.type === "spot" ? source.asset : null);
+      const asset = source.type === "spot" ? source.asset : null;
+      const query = newsQuery(entry.title, asset);
       if (!query) return null;
-      const items = await readNews(query, 20, "1h");
+      const items = await readNews(query, asset, 20, "1h");
       const seen = new Set(state.seenNews[entry.room] ?? []);
       const fresh = unseen(cfg, items, seen, nowS * 1000);
       return {
@@ -336,6 +337,8 @@ async function dryRunOnce(): Promise<void> {
         return null;
       });
       if (!input) continue;
+      // NewsHound with no fresh headline has nothing to read, so look further.
+      if (agent === "NewsHound" && !input.fired) continue;
       await runJob({ agent, room, input, kind: room.entry.kind, lockTs: room.lockTs, createdS: nowS }, nowS);
       done = true;
       break;

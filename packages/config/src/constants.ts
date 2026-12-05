@@ -96,6 +96,8 @@ export const venues = {
     XRP: "ec5d399846a9209f3fe5881d70aae9268c94339ff9817e8d18ff19fa05eea1c8",
   },
   gdeltApi: "https://api.gdeltproject.org/api/v2/doc/doc",
+  coingeckoProApi: "https://pro-api.coingecko.com/api/v3",
+  coingeckoIds: { BTC: "bitcoin", ETH: "ethereum", SOL: "solana", HYPE: "hyperliquid", XRP: "ripple" },
   polymarketGammaApi: "https://gamma-api.polymarket.com",
   httpTimeoutMs: 15_000,
 } as const;

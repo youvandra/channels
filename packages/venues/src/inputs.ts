@@ -30,15 +30,69 @@ let gdeltNext = 0;
 const gdeltCache = new Map<string, { at: number; items: NewsItem[] }>();
 
 /** News index NewsHound reads, from NEWS_SOURCE. "none" (the default) means no news at all. */
-export type NewsSource = "none" | "gdelt";
+export type NewsSource = "none" | "gdelt" | "coingecko";
 export function newsSource(): NewsSource {
-  return process.env.NEWS_SOURCE === "gdelt" ? "gdelt" : "none";
+  const s = process.env.NEWS_SOURCE;
+  return s === "gdelt" || s === "coingecko" ? s : "none";
 }
 
-/** Recent English news for a query, newest first; empty when no news source is set. */
-export async function readNews(query: string, max = 20, timespan = "24h"): Promise<NewsItem[]> {
-  if (newsSource() === "none") return [];
-  return readGdelt(query, max, timespan);
+/**
+ * Recent English news, newest first; empty when no news source is set. `query` is the GDELT
+ * search text; `asset` (BTC, ETH, ...) is what CoinGecko filters on, so a game room (no asset)
+ * gets no CoinGecko news.
+ */
+export async function readNews(
+  query: string,
+  asset: string | null,
+  max = 20,
+  timespan = "24h",
+): Promise<NewsItem[]> {
+  const source = newsSource();
+  if (source === "gdelt") return readGdelt(query, max, timespan);
+  if (source === "coingecko") return asset ? readCoingecko(asset, max) : [];
+  return [];
+}
+
+const coingeckoSchema = z.array(
+  z.object({
+    title: z.string(),
+    url: z.string(),
+    posted_at: z.string(),
+    type: z.string().optional(),
+    source_name: z.string().optional().default(""),
+  }),
+);
+
+/** CoinGecko /news rows → headlines; guides and undated rows are dropped. */
+export function coingeckoItems(json: unknown): NewsItem[] {
+  return coingeckoSchema
+    .parse(json)
+    .filter((a) => (a.type ?? "news") === "news")
+    .map((a) => ({
+      url: a.url,
+      title: a.title,
+      seenAt: Date.parse(a.posted_at),
+      domain: a.source_name || new URL(a.url).hostname,
+    }))
+    .filter((a) => Number.isFinite(a.seenAt));
+}
+
+// Every room on the same coin asks the same question: one request per coin per 5 min.
+const COINGECKO_CACHE_MS = 300_000;
+const coingeckoCache = new Map<string, { at: number; items: NewsItem[] }>();
+
+async function readCoingecko(asset: string, max: number): Promise<NewsItem[]> {
+  const id = (venues.coingeckoIds as Record<string, string>)[asset];
+  if (!id) return [];
+  const key = process.env.COINGECKO_API_KEY;
+  if (!key) throw new Error("NEWS_SOURCE=coingecko needs COINGECKO_API_KEY");
+  const url = `${venues.coingeckoProApi}/news?coin_id=${id}&per_page=${Math.min(max, 20)}`;
+  const hit = coingeckoCache.get(url);
+  if (hit && Date.now() - hit.at < COINGECKO_CACHE_MS) return hit.items;
+  const { json } = await getJson(url, { "x-cg-pro-api-key": key });
+  const items = coingeckoItems(json);
+  coingeckoCache.set(url, { at: Date.now(), items });
+  return items;
 }
 
 async function readGdelt(query: string, max: number, timespan: string): Promise<NewsItem[]> {
