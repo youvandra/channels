@@ -1,9 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { rpcCall } from "./http";
 import { gdeltTime } from "./inputs";
 import { type KalshiEvent, kalshiMid } from "./kalshi";
 import { kalshiLines, matchWorldLine, parseWorldLine } from "./match";
 import { normCdf, readSpot, readWindowOpen, upFairBps } from "./spot";
-import { base58, decodeWorldMarket, leagueFromImage, WORLD_LAYOUT } from "./world";
+import {
+  base58,
+  decodeWorldMarket,
+  leagueFromImage,
+  readWorldResolution,
+  resolveEventIn,
+  unbase58,
+  WORLD_LAYOUT,
+} from "./world";
 
 function marketBytes(o: {
   startMs?: bigint;
@@ -200,5 +209,97 @@ describe("Pyth spot", () => {
     expect(calls[1]?.url).toContain("/v2/updates/price/1765000000?ids%5B%5D=e62df6c8");
     expect(calls.every((c) => c.auth === "Bearer test-key")).toBe(true);
     expect(calls.every((c) => !c.url.includes("test-key"))).toBe(true);
+  });
+});
+
+describe("World resolve event", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const MARKET = "4ihN2Rusd5PZQrnuZfGm3QBG2JNfkyscedhyHcqvTbaD";
+  const OTHER = "5NtXo8ZrQQR5tiLBudPXXR5N4EJzAEpzL5eJDYvHXgFw";
+  const SIGNER = "DDucv2DeUsTsg1rfAcWAnUSUVpqfdHEzxX66ARB2JYVg";
+  // The inner instruction World ran at 15:00:02 UTC on 5 Dec 2026 when it resolved MARKET YES.
+  const REAL_EVENT =
+    "e445a52e51cb9a1d7e4928eeee5135f1374183105dff1870a68423c394c2f606c4c14133c050d5e7e6acbdb5716b036e1027";
+  const event = (market: string, payout: number) =>
+    base58(
+      Buffer.concat([
+        Buffer.from("e445a52e51cb9a1d7e4928eeee5135f1", "hex"),
+        Buffer.from(unbase58(market)),
+        Buffer.from([payout & 0xff, payout >> 8]),
+      ]),
+    );
+  const tx = (
+    data: string,
+    program = "prediCtPZCttYMvm2W3PtxmMxLmT1dtN7riU6Cxh6tM",
+    err: unknown = null,
+  ) => ({
+    slot: 477819600,
+    transaction: { message: { accountKeys: [SIGNER, MARKET, program] } },
+    meta: { err, innerInstructions: [{ index: 0, instructions: [{ programIdIndex: 2, data }] }] },
+  });
+
+  it("reads the YES payout from World's real resolve event", () => {
+    expect(unbase58(base58(Buffer.from(REAL_EVENT, "hex")))).toEqual(
+      Uint8Array.from(Buffer.from(REAL_EVENT, "hex")),
+    );
+    expect(resolveEventIn(tx(base58(Buffer.from(REAL_EVENT, "hex"))), MARKET)).toBe(10_000);
+  });
+
+  it("reads a NO payout, and ignores other markets, other programs and failed transactions", () => {
+    expect(resolveEventIn(tx(event(MARKET, 0)), MARKET)).toBe(0);
+    expect(resolveEventIn(tx(event(OTHER, 10_000)), MARKET)).toBeNull();
+    expect(resolveEventIn(tx(event(MARKET, 10_000), SIGNER), MARKET)).toBeNull();
+    expect(
+      resolveEventIn(tx(event(MARKET, 10_000), undefined, { InstructionError: [0, 1] }), MARKET),
+    ).toBeNull();
+    expect(resolveEventIn(null, MARKET)).toBeNull();
+  });
+
+  it("finds World behind an address lookup table", () => {
+    const t = tx(event(MARKET, 10_000));
+    t.transaction.message.accountKeys = [SIGNER, MARKET];
+    const v0 = {
+      ...t,
+      meta: {
+        ...t.meta,
+        loadedAddresses: { writable: [], readonly: ["prediCtPZCttYMvm2W3PtxmMxLmT1dtN7riU6Cxh6tM"] },
+      },
+    };
+    expect(resolveEventIn(v0, MARKET)).toBe(10_000);
+  });
+
+  it("walks the market's history to the resolve transaction and keeps its exact body", async () => {
+    const rpc = (result: unknown) => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
+    const resolveBody = JSON.stringify({ jsonrpc: "2.0", id: 1, result: tx(event(MARKET, 0)) });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        rpc([
+          { signature: "close", err: null },
+          { signature: "bad", err: {} },
+          { signature: "res", err: null },
+        ]),
+      )
+      .mockResolvedValueOnce(rpc(tx(base58(Buffer.from("e445a52e51cb9a1d00", "hex")))))
+      .mockResolvedValueOnce(new Response(resolveBody));
+    const r = await readWorldResolution("https://rpc.test/?api_key=secret", MARKET);
+    expect(r).toEqual({
+      worldMarket: MARKET,
+      payoutBps: 0,
+      signature: "res",
+      slot: 477819600,
+      body: resolveBody,
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("names only the RPC host in errors, never its key", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("", { status: 429 }));
+    await expect(rpcCall("https://rpc.test/?api_key=secret", "getTransaction", [])).rejects.toThrow(
+      /^429 from getTransaction on rpc\.test$/,
+    );
   });
 });
