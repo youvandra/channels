@@ -35,5 +35,9 @@
     "wallet": "HxzUZDevW7U6x2mJ4z8qeo4NvUeEoLZGd1A8KbFS78Qo",
     "createRoom": "5AJbqJTuo62iy3iFk66ZTiax4d3673Qi31kDZFHVRJvp4ewRhopagtJCSmHJJQhk9yMeToS9ztUeQGwiMQGRiUrT",
     "postSigned": "4rYcq9pE3LaRPwxESgdRWSfheRR6zAoni6m4m7qet4KWEENJtVDpWidP9P1R1eztGH38N6vbgqq3SEXmBwr571Mi"
-  }
+  },
+  "testWallets": [
+    "7rCewADRqHCDspGbdhy34QYBhwHSCKasWVTE9oiLajVd",
+    "CLw9uN1YWqJnLZmJYUdZEQvWUWinJrvt8w5AvJgwu7q5"
+  ]
 }

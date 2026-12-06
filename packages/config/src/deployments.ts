@@ -23,6 +23,8 @@ export type Deployments = {
     createRoom: string;
     postSigned: string;
   };
+  /** Fresh wallets our own checks signed with (scripts/relay-check.ts); left out of outside numbers. */
+  testWallets?: string[];
 };
 
 export const current = deployments as Deployments;

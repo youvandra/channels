@@ -1,4 +1,5 @@
 // Reads behind each route. Rooms from the setup smoke test are left out of every answer.
+import { relayer } from "@app/config/constants";
 import { current } from "@app/config/deployments";
 import type { ForecasterStats, Stats } from "@app/core/schemas";
 import { type Db, forecasterRooms, forecasters, posts, rooms, ticks } from "@app/db";
@@ -187,7 +188,30 @@ export async function scoreboardRows(
     .sort((a, b) => b.scoreSumE8 - a.scoreSumE8 || b.rooms - a.rooms);
 }
 
-export async function stats(db: Db, now: number): Promise<Stats> {
+/**
+ * Outside wallets that pass the sybil filter (api.md): not house, not owner, and none of their
+ * relayed calls came from an IP that sent calls for more than `sybilWalletsPerIp` wallets in the
+ * same UTC day, and not a wallet our own checks used (deployments `testWallets`). relay_log keeps salted hashes, so the wallet is hashed the same way here.
+ */
+function outsideFilter(salt: string | null): SQL {
+  const tests = current.testWallets ?? [];
+  const own = tests.length
+    ? sql`f.outside and f.authority not in (${sql.join(
+        tests.map((w) => sql`${w}`),
+        sql`, `,
+      )})`
+    : sql`f.outside`;
+  if (!salt) return own;
+  return sql`${own} and encode(sha256(convert_to(${salt} || ':' || f.authority, 'UTF8')), 'hex') not in (
+    select r.authority_hash from relay_log r join (
+      select ip_hash, ts / 86400 as d from relay_log where status = 'sent'
+      group by 1, 2 having count(distinct authority_hash) > ${relayer.sybilWalletsPerIp}
+    ) crowded on crowded.ip_hash = r.ip_hash and crowded.d = r.ts / 86400
+    where r.status = 'sent')`;
+}
+
+export async function stats(db: Db, now: number, relaySalt: string | null = null): Promise<Stats> {
+  const outside = outsideFilter(relaySalt);
   const [row] = await db.execute<{
     outside_wallets: number;
     outside_calls: number;
@@ -199,9 +223,9 @@ export async function stats(db: Db, now: number): Promise<Stats> {
   }>(sql`
     select
       (select count(distinct p.forecaster)::int from posts p join forecasters f on f.address = p.forecaster
-         where f.outside and p.room <> ${SMOKE}) as outside_wallets,
+         where ${outside} and p.room <> ${SMOKE}) as outside_wallets,
       (select count(*)::int from posts p join forecasters f on f.address = p.forecaster
-         where f.outside and p.room <> ${SMOKE}) as outside_calls,
+         where ${outside} and p.room <> ${SMOKE}) as outside_calls,
       (select count(distinct room)::int from forecaster_rooms where scored and room <> ${SMOKE}) as rooms_scored,
       (select count(*)::int from rooms where status = 'open' and close_ts > ${now} and address <> ${SMOKE}) as rooms_open,
       (select count(*)::int from posts where room <> ${SMOKE}) as posts,

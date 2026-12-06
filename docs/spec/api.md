@@ -13,17 +13,24 @@
 | GET | `/forecasters/:id` | `{ forecaster: ForecasterStats, rooms: RoomResult[] }` | `:id` = Forecaster address or authority |
 | GET | `/scoreboard?kind=house\|user&window=7d\|all` | `{ rows: ForecasterStats[] }` | users ranked only from 20 scored rooms |
 | GET | `/stats` | `Stats` | every number on site, README and video comes from here |
-| POST | `/calls` | `{ signature }` or `{ error }` | relayer, see below |
+| POST | `/calls` | `{ signature }` or `{ error, code }` | relayer, see below |
 | GET | `/og/:kind/:id.png` | image | landing, scoreboard, forecaster |
 
 ### `POST /calls`
 
 Body: `CallRequest` = `{ authority, room, pBps, claim, nonce, expiry, signature }` (signature = base58 of the wallet's `signMessage` output over the message in `message.md`).
 
-1. Validate the body with zod; rebuild the message; check the signature off chain first (cheap reject).
-2. Limits: 1 call per wallet per room per 10 min, 30 per wallet per day, 300 per IP per day, global daily fee cap. Over a limit → 429 with a sentence from `@app/core/errors`.
-3. Build the transaction: Ed25519 verify ix, then `post_signed`. Relayer key pays. Send, confirm `confirmed`.
-4. Program errors map to their sentence by name (`program.md` error table).
+1. Validate the body with zod. The room must be open and before its lock.
+2. Rebuild the message from the program's genesis hash and program id, and check the signature off chain first (cheap reject). A message signed for another cluster or program rebuilds to different bytes and fails as `BadSignature`. Then: house keys refused, expiry within `[now, now + 600]`, nonce above the Forecaster's `last_nonce`.
+3. Limits (`relayer` in `@app/config/constants`): 1 call per wallet per room per 10 min, 30 per wallet per day, 300 requests per IP per day, daily fee cap over all calls. Over a limit → 429.
+4. Build the transaction: Ed25519 verify ix, then `post_signed`. Relayer key pays. Send with preflight, confirm `confirmed`.
+5. Errors answer `{ error, code }`: `code` is the name in `@app/core/errors`, `error` its sentence. Program errors keep their Anchor name (`program.md` error table). 400 for a bad call, 404 unknown room, 429 limits, 503 when calls are paused or the network is busy.
+
+Every request after step 1 writes one `relay_log` row: `sent`, `failed` (landed, refused by the program) or `rejected` (refused before sending, no fee).
+
+### Outside wallets and the sybil filter
+
+`/stats` counts a wallet as outside when it is a user forecaster, not a house or owner key, not a wallet our own checks used (`testWallets` in deployments), and none of its relayed calls came from an IP that sent calls for more than 3 wallets in the same UTC day. Filtered wallets still call and are still scored; they are only left out of the outside numbers.
 
 ### Geofence
 
@@ -40,7 +47,7 @@ Responses carry `tradeLinks: boolean`, false for US, CA, GB, ID and sanctioned r
 | `forecaster_rooms` | `(room, forecaster)` | joined_ts, late, posted, post_count, s, d1, d2, scored |
 | `quotes` | `source_hash` | room, fetched_at, source, raw (jsonb): the exact quote behind each tick, for `verify` |
 | `world_snapshots` | `snapshot_hash` | room, world_market, slot, raw (bytea) or resolve tx signature |
-| `relay_log` | `id` | authority_hash, room, ts, status, error, fee_lamports, ip_hash |
+| `relay_log` | `id` | authority_hash, room, ts, status, error, fee_lamports, ip_hash, signature. Written by the API; the only table the chain cannot rebuild |
 | `tg_subs` | `chat_id` | rooms (array), alerts (bool), created_at |
 | `cursor` | `name` | last processed signature and slot per stream |
 | `daily` | `day` | outside wallets, calls, rooms scored: feeds `/stats` |

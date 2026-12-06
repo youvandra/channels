@@ -143,3 +143,24 @@ export const cursors = pgTable("cursor", {
   signature: text("signature").notNull(),
   slot: n64("slot").notNull(),
 });
+
+/**
+ * Every Your Call the relayer handled (docs/spec/api.md). The one table the chain cannot rebuild:
+ * it holds the off-chain limits. Wallets and IPs are salted sha256 hashes, never raw.
+ * status: "sent" (on chain), "failed" (sent, the program refused it), "rejected" (refused before sending).
+ */
+export const relayLog = pgTable(
+  "relay_log",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    authorityHash: text("authority_hash").notNull(),
+    room: text("room").notNull(),
+    ts: n64("ts").notNull(),
+    status: text("status", { enum: ["sent", "failed", "rejected"] }).notNull(),
+    error: text("error"),
+    feeLamports: integer("fee_lamports").notNull().default(0),
+    ipHash: text("ip_hash").notNull(),
+    signature: text("signature"),
+  },
+  (t) => [index("relay_authority_ts").on(t.authorityHash, t.ts), index("relay_ip_ts").on(t.ipHash, t.ts)],
+);
