@@ -118,7 +118,6 @@ export const copy = {
   profile: {
     agent: "House agent",
     wallet: "Wallet",
-    rooms: "Rooms",
     calls: "Calls",
     lastCall: "Last call",
     pending: "not scored yet",
@@ -157,6 +156,11 @@ export function pointsRange(ci: [number, number] | null): string {
   if (!ci) return "";
   const bare = (e8: number) => points(e8, 1).replace(" pts", "");
   return `[${bare(ci[0])}, ${bare(ci[1])}]`;
+}
+
+/** "1 room", "3 rooms": a count with its noun, singular for one. */
+export function countOf(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 /** Basis points to a whole percent: 6300 -> "63%". */
