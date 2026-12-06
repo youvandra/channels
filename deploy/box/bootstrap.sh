@@ -8,6 +8,7 @@
 #   /etc/noyna/services.env  settings from SSM /noyna/devnet/env + the paths below
 #   /etc/noyna/llm.env    LLM_PROVIDER / LLM_COMMAND, written by hand on the box, never in git
 #   /var/lib/noyna        home of user noyna; data/ = registry, quote archive, agent state
+#   /var/lib/noyna/geo    DB-IP country database for the trade-link geofence (geoip.sh)
 set -euo pipefail
 
 REF=${REF:-main}
@@ -77,6 +78,7 @@ chown noyna:noyna /etc/noyna/keys/*.json && chmod 0600 /etc/noyna/keys/*.json
   echo "NEWS_SOURCE=coingecko"
   echo "BACKUP_BUCKET=$BACKUP_BUCKET"
   echo "DATABASE_URL=postgres:///noyna?host=/var/run/postgresql"
+  echo "GEOIP_DB=/var/lib/noyna/geo/dbip-country-lite.mmdb"
   echo "GIT_SHA=$(git -C /opt/noyna rev-parse --short HEAD)"
   aws ssm get-parameters-by-path --path /noyna/devnet/env --with-decryption \
     --query 'Parameters[].[Name,Value]' --output json |
@@ -99,17 +101,22 @@ log "migrate"
 (cd /opt/noyna && sudo -u noyna env DATABASE_URL="postgres:///noyna?host=/var/run/postgresql" \
   /usr/local/bin/bun run --filter @app/db migrate >/dev/null)
 
+# ---- GeoIP for the trade-link geofence (a failed download keeps links hidden, never blocks) ----
+log "geoip"
+GEOIP_DB=/var/lib/noyna/geo/dbip-country-lite.mmdb deploy/box/geoip.sh || log "geoip: no database yet, trade links hidden"
+
 # ---- services, health, backup ----
 install -m 0644 deploy/systemd/noyna@.service deploy/systemd/noyna-health.service \
   deploy/systemd/noyna-health.timer deploy/systemd/noyna-backup.service \
-  deploy/systemd/noyna-backup.timer /etc/systemd/system/
+  deploy/systemd/noyna-backup.timer deploy/systemd/noyna-geoip.service \
+  deploy/systemd/noyna-geoip.timer /etc/systemd/system/
 for d in deploy/systemd/noyna@*.service.d; do
   install -d "/etc/systemd/system/$(basename "$d")"
   install -m 0644 "$d"/*.conf "/etc/systemd/system/$(basename "$d")/"
 done
 systemctl daemon-reload
 for s in "${SERVICES[@]}"; do systemctl enable -q "noyna@$s"; systemctl restart "noyna@$s"; done
-systemctl enable -q --now noyna-health.timer noyna-backup.timer
+systemctl enable -q --now noyna-health.timer noyna-backup.timer noyna-geoip.timer
 systemctl start noyna-health.service
 
 # ---- web ----

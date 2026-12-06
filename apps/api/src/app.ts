@@ -7,6 +7,7 @@ import type { Db, LiveEvent } from "@app/db";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
+import type { CountryOf } from "./geo";
 import * as q from "./queries";
 import type { Relayer } from "./relay";
 import { ranked, tradeLinksFor } from "./shape";
@@ -22,6 +23,8 @@ export type AppDeps = {
   relayer?: Relayer | null;
   /** Salt of relay_log hashes, for the sybil filter in /stats. */
   relaySalt?: string | null;
+  /** Country of a client address (GeoIP). Without it only a CDN country header counts. */
+  countryOf?: CountryOf;
 };
 
 const roomsQuery = z.object({
@@ -43,6 +46,7 @@ export function createApp({
   version = "dev",
   relayer = null,
   relaySalt = null,
+  countryOf = () => undefined,
 }: AppDeps) {
   const app = new Hono().basePath("/api");
   const ctx = (country: string | undefined): q.Ctx => ({
@@ -50,7 +54,10 @@ export function createApp({
     now: now(),
     tradeLinks: tradeLinksFor(country),
   });
-  const country = (h: (n: string) => string | undefined) => h("cf-ipcountry") ?? h("x-country");
+  // A CDN in front may name the country; Caddy strips those headers from clients, so on the box
+  // the GeoIP lookup of the client address decides.
+  const country = (h: (n: string) => string | undefined) =>
+    h("cf-ipcountry") ?? h("x-country") ?? countryOf(clientIp(h));
 
   app.onError((err, c) => {
     console.error(new Date().toISOString(), c.req.method, c.req.path, err.message);
@@ -169,12 +176,16 @@ export function createApp({
   app.post("/calls", async (c) => {
     if (!relayer) return c.json({ error: sentenceFor("Paused"), code: "Paused" }, 503);
     const body = await c.req.json().catch(() => null);
-    // Caddy sets X-Forwarded-For to the client address; direct hits fall back to a fixed key.
-    const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "direct";
+    const ip = clientIp(c.req.header.bind(c.req));
     const r = await relayer.handle(body, ip);
     if ("signature" in r.body) return c.json(r.body, 200);
     return c.json({ error: sentenceFor(r.body.error), code: r.body.error }, r.status);
   });
 
   return app;
+}
+
+/** Caddy sets X-Forwarded-For to the client address; direct hits fall back to a fixed key. */
+function clientIp(h: (n: string) => string | undefined): string {
+  return h("x-forwarded-for")?.split(",")[0]?.trim() || "direct";
 }

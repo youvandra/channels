@@ -38,6 +38,16 @@ export function MethodView() {
         >
           Read the full rules
         </a>
+        <p className="mt-10 text-small text-mute-text">
+          <a
+            className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+            href="https://db-ip.com"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {copy.geoCredit}
+          </a>
+        </p>
       </div>
     </>
   );

@@ -11,9 +11,13 @@ __HOST__ {
 		file_server
 	}
 
-	# The API (T10) listens here.
+	# The API (T10) listens here. No CDN sits in front, so a country header from a client is
+	# dropped: the API's GeoIP lookup of the client address decides the trade-link geofence.
 	handle /api/* {
-		reverse_proxy 127.0.0.1:8787
+		reverse_proxy 127.0.0.1:8787 {
+			header_up -Cf-Ipcountry
+			header_up -X-Country
+		}
 	}
 
 	# The site: built files, hashed assets cached for a year.

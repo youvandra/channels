@@ -1,0 +1,9 @@
+# Weekly refresh of the DB-IP country database the API uses for the trade-link geofence.
+[Unit]
+Description=Noyna GeoIP database refresh
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/noyna/services.env
+ExecStart=/opt/noyna/deploy/box/geoip.sh
