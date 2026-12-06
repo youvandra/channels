@@ -1,0 +1,26 @@
+# One Noyna service: noyna@keeper, noyna@rollover, noyna@resolver, noyna@crank, noyna@agents.
+# %i is a script name in apps/services/package.json. Logs: journalctl -u noyna@keeper
+[Unit]
+Description=Noyna %i
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=noyna
+Group=noyna
+WorkingDirectory=/opt/noyna/apps/services
+EnvironmentFile=/etc/noyna/services.env
+EnvironmentFile=-/etc/noyna/llm.env
+ExecStart=/usr/local/bin/bun run %i
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/noyna
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

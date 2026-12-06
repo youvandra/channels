@@ -1,0 +1,9 @@
+# Daily backup of the quote/snapshot archive and a database dump to S3.
+[Unit]
+Description=Noyna backup to S3
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/noyna/services.env
+ExecStart=/opt/noyna/deploy/box/backup.sh
