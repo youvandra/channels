@@ -8,7 +8,8 @@
     "keeper": "bun src/keeper.ts",
     "rollover": "bun src/rollover.ts",
     "resolver": "bun src/resolver.ts",
-    "crank": "bun src/crank.ts"
+    "crank": "bun src/crank.ts",
+    "agents": "bun src/agents/run.ts"
   },
   "dependencies": {
     "@app/config": "*",
@@ -16,6 +17,7 @@
     "@app/venues": "*",
     "@coral-xyz/anchor": "0.31.1",
     "@solana/web3.js": "1.98.4",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@app/llm": "*"
   }
 }

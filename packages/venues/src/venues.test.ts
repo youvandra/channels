@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { rpcCall } from "./http";
-import { gdeltTime } from "./inputs";
+import { coingeckoItems, gdeltTime, newsSource, readNews } from "./inputs";
 import { type KalshiEvent, kalshiMid } from "./kalshi";
 import { kalshiLines, matchWorldLine, parseWorldLine } from "./match";
 import { normCdf, readSpot, readWindowOpen, upFairBps } from "./spot";
@@ -178,9 +178,57 @@ describe("Up fair value", () => {
 });
 
 describe("news", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
   it("reads GDELT timestamps", () => {
     expect(gdeltTime("20261205T113000Z")).toBe(Date.UTC(2026, 11, 5, 11, 30, 0));
     expect(gdeltTime("bad")).toBeNaN();
+  });
+
+  it("reads no news and makes no request when no news source is set", async () => {
+    vi.stubEnv("NEWS_SOURCE", "");
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    expect(newsSource()).toBe("none");
+    expect(await readNews("bitcoin", "BTC")).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("reads CoinGecko headlines for a coin and keeps news rows only", () => {
+    const rows = [
+      {
+        title: "Bitcoin falls below $41,000",
+        url: "https://cryptobriefing.com/a",
+        posted_at: "2026-12-05T13:31:20Z",
+        type: "news",
+        source_name: "Crypto Briefing",
+        related_coin_ids: ["bitcoin"],
+      },
+      { title: "How to buy", url: "https://x.test/g", posted_at: "2026-12-05T13:00:00Z", type: "guide" },
+      { title: "No date", url: "https://x.test/n", posted_at: "", type: "news" },
+    ];
+    expect(coingeckoItems(rows)).toEqual([
+      {
+        url: "https://cryptobriefing.com/a",
+        title: "Bitcoin falls below $41,000",
+        seenAt: Date.UTC(2026, 11, 5, 13, 31, 20),
+        domain: "Crypto Briefing",
+      },
+    ]);
+  });
+
+  it("asks CoinGecko with the key header, and nothing for a room with no coin", async () => {
+    vi.stubEnv("NEWS_SOURCE", "coingecko");
+    vi.stubEnv("COINGECKO_API_KEY", "test-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("[]"));
+    expect(await readNews('"Red Wings"', null)).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(await readNews("solana", "SOL")).toEqual([]);
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain("/news?coin_id=solana");
+    expect((init.headers as Record<string, string>)["x-cg-pro-api-key"]).toBe("test-key");
   });
 });
 

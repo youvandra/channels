@@ -1,0 +1,12 @@
+{
+  "name": "@app/llm",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@app/config": "*",
+    "zod": "4.6.7"
+  }
+}
