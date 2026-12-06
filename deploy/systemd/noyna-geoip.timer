@@ -1,0 +1,10 @@
+[Unit]
+Description=Noyna GeoIP database refresh weekly
+
+[Timer]
+OnCalendar=Mon *-*-* 04:00:00 UTC
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

@@ -16,6 +16,7 @@ export const copy = {
   controlRoom: "Control room",
   openInWorld: "Open in World",
   openInSolflare: "Open in Solflare",
+  geoCredit: "Region check: IP geolocation by DB-IP",
   lossesShown: "Losses included",
   late: "Joined late",
   methodology: "How scoring works",
@@ -43,6 +44,8 @@ export const copy = {
     roomsTopic: "Live World markets, scored on Solana devnet",
   },
   room: {
+    notInRegion:
+      "Opening World markets is not available in your region. Calls and scores are the same everywhere.",
     agents: "Agents",
     market: "Market",
     gap: "Gap",

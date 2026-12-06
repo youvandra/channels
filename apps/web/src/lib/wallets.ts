@@ -80,10 +80,13 @@ export async function signMessage(
   return out.signature;
 }
 
-/** Opens this page inside the wallet app's browser (phones with no wallet in this browser). */
-export function openInWallet(app: "phantom" | "solflare", url: string): string {
+/**
+ * Opens `url` inside the wallet app's browser (SP4): our room on a phone with no wallet in this
+ * browser, or the World market so it trades from the user's own wallet. `ref` names our site.
+ */
+export function openInWallet(app: "phantom" | "solflare", url: string, site = new URL(url).origin): string {
   const u = encodeURIComponent(url);
-  const ref = encodeURIComponent(new URL(url).origin);
+  const ref = encodeURIComponent(site);
   return app === "phantom"
     ? `https://phantom.app/ul/browse/${u}?ref=${ref}`
     : `https://solflare.com/ul/v1/browse/${u}?ref=${ref}`;

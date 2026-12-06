@@ -1,9 +1,9 @@
 import { copy, percent, points } from "@app/core/copy";
 import { shortId } from "@app/core/format";
-import { ArrowUpRight } from "lucide-react";
 import { AgentMark } from "../../components/shell/AgentMark";
 import type { Room, RoomForecaster } from "../../lib/api";
 import { untilText } from "../../lib/time";
+import { TradeLinks } from "./TradeLinks";
 
 const hhmm = (ts: number) => `${new Date(ts * 1000).toISOString().slice(11, 16)} UTC`;
 
@@ -56,16 +56,7 @@ export function WorldCard(props: { room: Room; forecasters: RoomForecaster[]; no
             {shortId(r.market.worldMarket)}
           </a>
         </div>
-        {r.tradeLinks ? (
-          <a
-            href={r.market.worldUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 flex items-center justify-center gap-1 rounded-button bg-ink px-3 py-2 text-nav font-medium text-white transition-colors duration-150 hover:bg-ink-soft"
-          >
-            {copy.openInWorld} <ArrowUpRight size={15} aria-hidden />
-          </a>
-        ) : null}
+        <TradeLinks room={r} />
       </section>
 
       <section className="rounded-card border border-line bg-white p-4 shadow-card">

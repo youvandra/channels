@@ -34,7 +34,7 @@ Every request after step 1 writes one `relay_log` row: `sent`, `failed` (landed,
 
 ### Geofence
 
-Responses carry `tradeLinks: boolean`, false for US, CA, GB, ID and sanctioned regions (header `cf-ipcountry` or a GeoIP lookup). The app hides "Open in World" and "Open in Solflare" when false. Scores and calls are the same for everyone.
+Responses carry `tradeLinks: boolean`, false for US, CA, GB, ID and sanctioned regions (`geofence.noTradeLinks`) and whenever the country is unknown. The country comes from a CDN header (`cf-ipcountry`, `x-country`) when one is in front; on the box Caddy drops those headers from clients and the API looks up the client address in DB-IP "IP to Country Lite" (`GEOIP_DB`, refreshed weekly by `noyna-geoip.timer`, CC BY 4.0, credited on the Method page). The app hides "Open in World" and "Open in Solflare" when false and says the links are not available in the region. Scores and calls are the same for everyone.
 
 ## Tables (Drizzle)
 

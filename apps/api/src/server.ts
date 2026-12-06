@@ -10,6 +10,7 @@ import { Wallet } from "@coral-xyz/anchor";
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import { z } from "zod";
 import { createApp, type Live } from "./app";
+import { openGeo } from "./geo";
 import { Relayer } from "./relay";
 
 const env = z
@@ -21,6 +22,8 @@ const env = z
     KEY_DIR: z.string().default(join(homedir(), ".config/noyna/devnet")),
     /** Salt for relay_log hashes. Without it (or without the relayer key) calls are paused. */
     RELAY_SALT: z.string().min(16).optional(),
+    /** DB-IP country database (mmdb). Without it trade links stay hidden. */
+    GEOIP_DB: z.string().optional(),
   })
   .parse(process.env);
 
@@ -63,6 +66,7 @@ const app = createApp({
   version: env.GIT_SHA,
   relayer: relayer(),
   relaySalt: env.RELAY_SALT ?? null,
+  countryOf: env.GEOIP_DB ? openGeo(env.GEOIP_DB) : undefined,
 });
 Bun.serve({ port: env.PORT, hostname: env.HOST, fetch: app.fetch, idleTimeout: 0 });
 console.log(new Date().toISOString(), `api on http://${env.HOST}:${env.PORT}/api`);
