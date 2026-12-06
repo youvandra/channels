@@ -3,6 +3,7 @@ import { shortId } from "@app/core/format";
 import { AgentMark } from "../../components/shell/AgentMark";
 import type { Room, RoomForecaster } from "../../lib/api";
 import { untilText } from "../../lib/time";
+import { PhoenixCard } from "./PhoenixCard";
 import { TradeLinks } from "./TradeLinks";
 
 const hhmm = (ts: number) => `${new Date(ts * 1000).toISOString().slice(11, 16)} UTC`;
@@ -58,6 +59,8 @@ export function WorldCard(props: { room: Room; forecasters: RoomForecaster[]; no
         </div>
         <TradeLinks room={r} />
       </section>
+
+      <PhoenixCard room={r} />
 
       <section className="rounded-card border border-line bg-white p-4 shadow-card">
         <p className="text-label text-mute-text">{copy.room.agentsInRoom}</p>

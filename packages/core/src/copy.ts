@@ -43,6 +43,15 @@ export const copy = {
     takingCalls: "rooms taking calls",
     roomsTopic: "Live World markets, scored on Solana devnet",
   },
+  phoenix: {
+    heading: "SOL perp on Phoenix",
+    hint: "Perps never resolve, so they are not scored here. Your trade, your wallet.",
+    mark: "Mark price",
+    funding: "Funding",
+    openInterest: "Open interest",
+    open: "Open SOL on Phoenix",
+    unavailable: "Phoenix numbers are not loading right now.",
+  },
   room: {
     notInRegion:
       "Opening World markets is not available in your region. Calls and scores are the same everywhere.",
