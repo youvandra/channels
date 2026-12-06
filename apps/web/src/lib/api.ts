@@ -3,6 +3,7 @@
 import { forecasterStats, post, room, roomForecaster, roomResult, stats, tick } from "@app/core/schemas";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
+import { connection } from "./live";
 
 async function get<T>(path: string, schema: z.ZodType<T>): Promise<T> {
   const res = await fetch(`/api${path}`, { headers: { accept: "application/json" } });
@@ -90,7 +91,9 @@ export function useRoom(address: string) {
   return useQuery({
     queryKey: ["room", address],
     queryFn: () => get(`/rooms/${address}`, roomDetail),
-    refetchInterval: 15_000,
+    // The stream writes every change into this cache; while it runs, a slow poll only
+    // double-checks. Without it, poll every 15 s.
+    refetchInterval: () => (connection() === "live" ? 60_000 : 15_000),
   });
 }
 

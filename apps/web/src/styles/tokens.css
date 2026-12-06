@@ -171,6 +171,11 @@ dialog::backdrop {
   background: rgb(40 30 20 / 0.16);
 }
 
+/* Toasts and other arrivals: the same short fade, no travel. */
+.toast-in {
+  animation: fade-in 150ms var(--ease-out);
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -191,4 +196,20 @@ dialog::backdrop {
 html.motion-failsafe [data-reveal] {
   opacity: 1 !important;
   transform: none !important;
+}
+
+/* Skeletons: paper-shade blocks the size of what loads, breathing in opacity only. */
+.skeleton {
+  background: var(--color-paper-shade);
+  border-radius: var(--radius-item);
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
 }

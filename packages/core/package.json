@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./alert": "./src/alert.ts",
     "./copy": "./src/copy.ts",
     "./encoding": "./src/encoding.ts",
     "./errors": "./src/errors.ts",

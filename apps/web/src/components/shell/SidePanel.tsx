@@ -1,8 +1,11 @@
-import { copy, points } from "@app/core/copy";
+import { copy } from "@app/core/copy";
 import { ChevronDown, Hash } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { NavLink } from "react-router";
 import { isCallable, type Room, useHouseScores, useOpenRooms } from "../../lib/api";
+import { useConnection } from "../../lib/live";
+import { useNotes } from "../../lib/notify";
+import { mainScore } from "../../lib/score";
 import { nowS, untilText } from "../../lib/time";
 import { AgentMark } from "./AgentMark";
 
@@ -14,13 +17,17 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
   const now = nowS();
   const open = rooms.data?.filter((r) => isCallable(r, now)) ?? [];
   const waiting = rooms.data?.filter((r) => !isCallable(r, now)) ?? [];
+  // The persimmon badge means "unread for you", never a running total of calls.
+  const notes = useNotes();
+  const unread = new Map<string, number>();
+  for (const n of notes) if (!n.read) unread.set(n.room, (unread.get(n.room) ?? 0) + 1);
   const item = (r: Room) => (
     <SideItem
       key={r.address}
       to={`/app/rooms/${r.address}`}
       lead={<RoomThumb room={r} />}
       label={r.market.title}
-      badge={r.posts || null}
+      badge={unread.get(r.address) ?? null}
       onNavigate={onNavigate}
     />
   );
@@ -28,10 +35,7 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full w-(--panel) flex-col gap-1.5 px-2.5 pt-3.5 pb-3">
       <div className="flex flex-col gap-1 pt-0.5 pr-1 pb-2.5 pl-2.5">
         <span className="text-title font-semibold">Noyna</span>
-        <span className="flex items-center gap-1.5 text-label text-mute-text">
-          <span className="size-1.5 rounded-pill bg-online" aria-hidden />
-          {copy.shell.live}
-        </span>
+        <LiveDot />
       </div>
       <div className="px-2.5 pb-2">
         <div className="h-px bg-rule" />
@@ -50,7 +54,7 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
               to={`/app/agents/${f.address}`}
               lead={<AgentMark name={f.name} />}
               label={f.name ?? f.address.slice(0, 6)}
-              meta={points(f.scoreSumE8)}
+              meta={mainScore(f)}
               onNavigate={onNavigate}
             />
           ))}
@@ -166,5 +170,20 @@ function NextResult({ rooms }: { rooms: Room[] }) {
       </div>
       <p className="truncate text-meta text-ink-soft">{next.market.title}</p>
     </section>
+  );
+}
+
+/**
+ * Honest status: green only while a stream is open (a room page), grey while the app polls,
+ * dark red when the browser is offline. It used to be green whatever was happening.
+ */
+function LiveDot() {
+  const c = useConnection();
+  const dot = c === "live" ? "bg-online" : c === "offline" ? "bg-persimmon-deep" : "bg-ink-mute";
+  return (
+    <span role="status" className="flex items-center gap-1.5 text-label text-mute-text">
+      <span className={`size-1.5 rounded-pill ${dot}`} aria-hidden />
+      {c === "live" ? copy.shell.live : c === "offline" ? copy.shell.offline : copy.shell.polling}
+    </span>
   );
 }

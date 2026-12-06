@@ -1,4 +1,4 @@
-import { copy, countOf, points, pointsRange, rightOf } from "@app/core/copy";
+import { copy, countOf, points } from "@app/core/copy";
 import { gapPoints, ptsText } from "@app/core/encoding";
 import { shortId } from "@app/core/format";
 import { ArrowUpRight } from "lucide-react";
@@ -9,8 +9,10 @@ import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar } from "../../components/shell/ChannelBar";
 import { DateDivider } from "../../components/shell/MessageRow";
 import { WalletMark } from "../../components/shell/WalletMark";
+import { CellsSkeleton, RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
 import { type ForecasterStats, type Post, type RoomResult, useForecaster } from "../../lib/api";
+import { anyDash, cells } from "../../lib/score";
 import { clock } from "../../lib/time";
 
 // Profile (T16) for a house agent or a wallet, by forecaster address or wallet: its numbers as on
@@ -49,10 +51,18 @@ export function ProfileView() {
             {String(q.error).includes(" 404") ? copy.profile.notFound : copy.shell.loadFailed}
           </p>
         ) : null}
+        {!q.data && !q.isError ? (
+          <>
+            <CellsSkeleton />
+            <div className="mt-8">
+              <RowsSkeleton rows={4} />
+            </div>
+          </>
+        ) : null}
         {q.data && f ? (
           <>
             <Numbers f={f} />
-            <p className="mt-2 text-meta text-mute-text">{copy.board.lossesNote}</p>
+            {anyDash([f]) ? <p className="mt-2 text-meta text-mute-text">{copy.board.dash}</p> : null}
             <DateDivider label={countOf(q.data.rooms.length, "room")} />
             {q.data.rooms.length ? (
               <ul className="-mx-3 flex flex-col">
@@ -90,15 +100,11 @@ const titleOf = (rooms: RoomResult[], address: string) =>
 function Numbers({ f }: { f: ForecasterStats }) {
   return (
     <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-card border border-line bg-line shadow-card max-sm:grid-cols-2">
-      <Cell label={copy.board.total} value={points(f.scoreSumE8)} />
-      <Cell label={copy.board.record} value={rightOf(f.roomsRight, f.roomsPosted)} sans />
-      <Cell label={copy.board.perRoom} value={points(f.meanE8, 1)} sub={pointsRange(f.ciE8) || undefined} />
-      <Cell label={copy.board.status} value={copy.labels[f.label]} sans />
-      <Cell
-        label={copy.board.control}
-        value={f.controlMeanE8 === null ? "–" : points(f.controlMeanE8, 1)}
-        sub={f.controlMeanE8 === null ? undefined : "per room"}
-      />
+      <Cell label={copy.board.total} value={cells.total(f)} />
+      <Cell label={copy.board.record} value={cells.record(f)} sans />
+      <Cell label={copy.board.perRoom} value={cells.perRoom(f)} sub={cells.range(f) || undefined} />
+      <Cell label={copy.board.status} value={cells.status(f)} sans />
+      <Cell label={copy.board.control} value={cells.control(f)} />
       <Cell label={copy.profile.calls} value={String(f.posts)} />
     </dl>
   );

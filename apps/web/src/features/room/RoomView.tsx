@@ -2,6 +2,7 @@ import { copy } from "@app/core/copy";
 import { gapPoints, ptsText, voiceOf } from "@app/core/encoding";
 import { shortId } from "@app/core/format";
 import {
+  ArrowUp,
   ArrowUpRight,
   Check,
   Hash,
@@ -13,18 +14,22 @@ import {
   PanelRightClose,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
 import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar, type Tab } from "../../components/shell/ChannelBar";
 import { DateDivider } from "../../components/shell/MessageRow";
 import { WalletMark } from "../../components/shell/WalletMark";
 import { IconButton } from "../../components/ui/Button";
+import { RoomSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
 import { type Post, type Room, useRoom, useStats } from "../../lib/api";
 import { setLayout, typing, useLayout } from "../../lib/layout";
+import { useRoomStream } from "../../lib/live";
+import { follow, markRead, useNotes } from "../../lib/notify";
 import { clock, untilText } from "../../lib/time";
+import { useFresh } from "../../lib/useFresh";
 import { useNow } from "../../lib/useNow";
 import { CallDock } from "../call/CallDock";
 import { useCallFlow } from "../call/useCallFlow";
@@ -46,6 +51,15 @@ const tabs: Tab[] = [
 export function RoomView() {
   const { id = "" } = useParams();
   const q = useRoom(id);
+  useRoomStream(id || null);
+  // Opening a room follows it for a day; its notes are read while you are here.
+  const unreadHere = useNotes().some((n) => n.room === id && !n.read);
+  useEffect(() => {
+    if (id) follow(id);
+  }, [id]);
+  useEffect(() => {
+    if (id && unreadHere) markRead(id);
+  }, [id, unreadHere]);
   const r = q.data?.room;
   return r && q.data ? (
     <Loaded key={r.address} room={r} data={q.data} />
@@ -53,7 +67,7 @@ export function RoomView() {
     <>
       <ChannelBar menu={<PanelButton />} title="Room" />
       <div className="px-9 pt-5 max-sm:px-4">
-        {q.isError ? <p className="text-small text-mute-text">{copy.shell.loadFailed}</p> : null}
+        {q.isError ? <p className="text-small text-mute-text">{copy.shell.loadFailed}</p> : <RoomSkeleton />}
       </div>
     </>
   );
@@ -66,6 +80,30 @@ function Loaded({ room: r, data }: { room: Room; data: Data }) {
   const now = useNow();
   const [tab, setTab] = useState("calls");
   const [focus, setFocus] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const linked = params.get("call");
+  // A picked call (chart click, Enter, or a ?call= link): its row scrolls into view and stays
+  // marked, and the link in the address bar points at it.
+  const pick = useCallback(
+    (key: string) => {
+      setTab("calls");
+      setParams(
+        (p) => {
+          p.set("call", key);
+          return p;
+        },
+        { replace: true },
+      );
+      requestAnimationFrame(() =>
+        document.getElementById(rowId(key))?.scrollIntoView({ block: "center", behavior: "smooth" }),
+      );
+    },
+    [setParams],
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on arrival with a ?call= link
+  useEffect(() => {
+    if (linked) pick(linked);
+  }, []);
   const { aside } = useLayout();
   const agentsBps = useMemo(() => agentsNow(data.posts), [data.posts]);
   // The call flow lives here, outside the "can call" gate: a call in flight survives the lock.
@@ -138,16 +176,18 @@ function Loaded({ room: r, data }: { room: Room; data: Data }) {
             now={now}
             focus={focus}
             me={call.me}
-            header={
+            onPick={pick}
+            header={(at) => (
               <RoomStrip
                 room={r}
                 agentsBps={agentsBps}
                 scoredPosts={stats.data?.housePostsScored ?? null}
                 now={now}
+                at={at}
               />
-            }
+            )}
           />
-          <Feed room={r} posts={data.posts} me={call.me} onFocus={setFocus} />
+          <Feed room={r} posts={data.posts} me={call.me} picked={linked} onFocus={setFocus} />
           {dock ? <CallDock room={r} now={now} c={call} /> : null}
         </div>
         <div
@@ -171,13 +211,34 @@ function statusWord(r: Room): string {
   return copy.locked;
 }
 
+const rowId = (key: string) => `call-${key.replace(":", "-")}`;
+
 function Feed(props: {
   room: Room;
   posts: Post[];
   me: string | null;
+  picked: string | null;
   onFocus: (key: string | null) => void;
 }) {
   const { room: r } = props;
+  const keys = props.posts.map((p) => `${p.tx}:${p.index}`);
+  const fresh = useFresh(keys);
+  // New calls land at the top. If the reader is further down, nothing moves under them: a pill
+  // says how many arrived and takes them up on a click.
+  const top = useRef<HTMLDivElement>(null);
+  const [above, setAbove] = useState(0);
+  useEffect(() => {
+    if (!fresh.size || !top.current) return;
+    if (top.current.getBoundingClientRect().top < 0) setAbove((n) => n + fresh.size);
+  }, [fresh]);
+  useEffect(() => {
+    const el = top.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e?.isIntersecting && setAbove(0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   if (!props.posts.length)
     return (
       <p id="room-feed" className="py-6 text-small text-mute-text">
@@ -186,16 +247,30 @@ function Feed(props: {
     );
   const outcome = r.status === "resolved" ? r.outcomeBps : null;
   return (
-    <section id="room-feed" aria-label={copy.shell.feed} className="scroll-mt-28">
+    <section id="room-feed" aria-label={copy.shell.feed} className="relative scroll-mt-28">
+      <div ref={top} />
+      {above > 0 ? (
+        <button
+          type="button"
+          onClick={() => top.current?.scrollIntoView({ block: "start", behavior: "smooth" })}
+          className="sticky top-28 z-10 mx-auto flex items-center gap-1 rounded-pill bg-ink px-3 py-1 text-label font-medium text-paper shadow-dock"
+        >
+          <ArrowUp size={13} aria-hidden />
+          {above} {above === 1 ? copy.room.newCall : copy.room.newCalls}
+        </button>
+      ) : null}
       <DateDivider label={`${props.posts.length} ${props.posts.length === 1 ? "call" : "calls"}`} />
-      <ol className="-mx-3 flex flex-col">
+      <ol className="-mx-3 flex flex-col" aria-live="polite" aria-relevant="additions">
         {[...props.posts].reverse().map((p) => {
           const key = `${p.tx}:${p.index}`;
           return (
             <li key={key}>
               <CallRow
+                id={rowId(key)}
                 post={p}
                 me={props.me}
+                picked={props.picked === key}
+                fresh={fresh.has(key)}
                 outcome={outcome}
                 onFocus={(on) => props.onFocus(on ? key : null)}
               />
@@ -212,8 +287,11 @@ const verdictIcon = { closer: Check, further: X, same: Minus } as const;
 // One row of evidence: who, when (your own zone), the reason, then the numbers in their own
 // units: the call in the caller's colour, ▸ the market in ochre cents, the gap in points.
 function CallRow(props: {
+  id: string;
   post: Post;
   me: string | null;
+  picked: boolean;
+  fresh: boolean;
   outcome: number | null;
   onFocus: (on: boolean) => void;
 }) {
@@ -226,11 +304,15 @@ function CallRow(props: {
   return (
     // Focus inside the row (its links) works like hover: the chart pins the call.
     <article
+      id={props.id}
+      aria-current={props.picked || undefined}
       onMouseEnter={() => props.onFocus(true)}
       onMouseLeave={() => props.onFocus(false)}
       onFocus={() => props.onFocus(true)}
       onBlur={() => props.onFocus(false)}
-      className="flex gap-3 rounded-card px-3 py-2 transition-colors duration-150 hover:bg-wash-soft focus-visible:bg-wash-soft"
+      className={`flex scroll-mt-32 gap-3 rounded-card px-3 py-2 transition-colors duration-150 hover:bg-wash-soft focus-visible:bg-wash-soft ${
+        props.picked ? "bg-wash-soft ring-1 ring-line-strong" : props.fresh ? "bg-wash" : ""
+      }`}
     >
       <span className="flex size-9.5 shrink-0 items-center justify-center overflow-hidden rounded-item">
         {p.kind === "house" ? (
@@ -295,8 +377,7 @@ function About({ room: r }: { room: Room }) {
     <div className="flex max-w-180 flex-col gap-3 text-body text-ink-soft lg:hidden">
       <p>
         {r.kind === "control" ? `${copy.controlRoom}. ` : ""}
-        Every call here is scored against the market price at the moment it was posted, over the room's window
-        from open to lock. Calls stop at the lock; the result comes from World's own market account.
+        {copy.room.aboutLine}
       </p>
       <p>
         <Link to="/app/method" className="underline decoration-line-strong underline-offset-2 hover:text-ink">
