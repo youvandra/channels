@@ -1,4 +1,4 @@
-import { copy, percent, points, pointsRange, rightOf } from "@app/core/copy";
+import { copy, countOf, percent, points, pointsRange, rightOf } from "@app/core/copy";
 import { shortId } from "@app/core/format";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -50,7 +50,7 @@ export function ProfileView() {
           <>
             <Numbers f={f} />
             <p className="mt-2 text-meta text-mute-text">{copy.board.lossesNote}</p>
-            <DateDivider label={`${q.data.rooms.length} ${copy.profile.rooms.toLowerCase()}`} />
+            <DateDivider label={countOf(q.data.rooms.length, "room")} />
             {q.data.rooms.length ? (
               <ul className="-mx-3 flex flex-col">
                 {q.data.rooms.map((r) => (

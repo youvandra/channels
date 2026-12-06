@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { countOf } from "./copy";
 import { sentenceFor } from "./errors";
 import { formatCompact, formatUsd, shortId } from "./format";
 
@@ -18,5 +19,13 @@ describe("errors", () => {
   it("falls back to the unknown sentence", () => {
     expect(sentenceFor("TooSoon")).toBe("One call per room every 10 minutes.");
     expect(sentenceFor("SomethingNew")).toBe("Something went wrong. Nothing was sent.");
+  });
+});
+
+describe("countOf", () => {
+  it("uses the singular for one only", () => {
+    expect(countOf(1, "room")).toBe("1 room");
+    expect(countOf(0, "room")).toBe("0 rooms");
+    expect(countOf(3, "room")).toBe("3 rooms");
   });
 });
