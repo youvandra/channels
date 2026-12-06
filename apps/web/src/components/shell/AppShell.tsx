@@ -3,6 +3,7 @@ import { Menu, X } from "lucide-react";
 import { createContext, useContext, useState } from "react";
 import { Outlet } from "react-router";
 import { IconButton } from "../ui/Button";
+import { Notifier } from "./Notifier";
 import { Rail, TabBar } from "./Rail";
 import { SidePanel } from "./SidePanel";
 
@@ -49,6 +50,7 @@ export function AppShell() {
           <Outlet />
         </main>
         <TabBar />
+        <Notifier />
       </div>
     </PanelToggle.Provider>
   );

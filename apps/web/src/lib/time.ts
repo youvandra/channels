@@ -1,7 +1,10 @@
-/** Seconds until `ts` as "6h 12m", "12m" or "now". */
+/**
+ * Seconds until `ts` as "6h 12m" or "12m", and in the last 10 minutes as a clock that counts
+ * every second ("9:41", "0:07"): urgency shows only when time is short (KONSEP §6).
+ */
 export function untilText(ts: number, now: number): string {
   const s = Math.max(0, ts - now);
-  if (s < 60) return "now";
+  if (s < 600) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   if (h >= 48) return `${Math.floor(h / 24)}d ${h % 24}h`;

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 // Salmon Channel Bar: a 54px row (lead, title, separator, topic, right slot) and a 34px tab row.
 // Paper at 86% with a 16px blur so content scrolls under it.
-export type Tab = { id: string; label: string; icon: LucideIcon };
+export type Tab = { id: string; label: string; icon?: LucideIcon };
 
 export function ChannelBar(props: {
   lead?: ReactNode;
@@ -51,7 +51,7 @@ export function ChannelBar(props: {
                   on ? "border-ink text-ink" : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >
-                <Icon size={18} strokeWidth={1.6} aria-hidden />
+                {Icon ? <Icon size={18} strokeWidth={1.6} aria-hidden /> : null}
                 {label}
               </button>
             );

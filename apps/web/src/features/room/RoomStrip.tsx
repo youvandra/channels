@@ -2,6 +2,8 @@ import { roomPage } from "@app/config/constants";
 import { copy } from "@app/core/copy";
 import { Swatch, Value } from "../../components/ui/Value";
 import type { Room } from "../../lib/api";
+import { clock } from "../../lib/time";
+import type { Hover } from "./chart/RoomChart";
 import { agoText, gapPts, gapText } from "./series";
 
 // The numbers above the chart: the agents' average (a call, Ink %), the market (ochre ¢), the gap
@@ -13,13 +15,17 @@ export function RoomStrip(props: {
   agentsBps: number | null;
   scoredPosts: number | null;
   now: number;
+  /** The moment under the chart's crosshair: the strip reads out that moment instead of now. */
+  at?: Hover | null;
 }) {
-  const { room: r, agentsBps, now } = props;
+  const { room: r, now, at } = props;
+  const agentsBps = at ? at.agentsBps : props.agentsBps;
+  const marketBps = at ? at.marketBps : r.marketPriceBps;
   const proven = (props.scoredPosts ?? 0) >= roomPage.gapProvenPosts;
   const age = now - r.marketPriceTs;
   const live = r.status === "open" && now < r.closeTs;
   const stale = live && age > roomPage.staleAfterS;
-  const gap = agentsBps === null ? null : gapPts(agentsBps, r.marketPriceBps);
+  const gap = agentsBps === null || marketBps === null ? null : gapPts(agentsBps, marketBps);
 
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
@@ -31,7 +37,11 @@ export function RoomStrip(props: {
         )}
       </Figure>
       <Figure label={copy.room.market} swatch={<Swatch kind="market" />}>
-        <Value kind="market" bps={r.marketPriceBps} />
+        {marketBps === null ? (
+          <span className="text-small text-mute-text">—</span>
+        ) : (
+          <Value kind="market" bps={marketBps} />
+        )}
       </Figure>
       {gap !== null ? (
         <span
@@ -45,7 +55,11 @@ export function RoomStrip(props: {
         </span>
       ) : null}
       <span className="flex items-center gap-1.5 font-mono text-meta text-mute-text">
-        {r.status === "resolved" && r.outcomeBps !== null ? (
+        {at ? (
+          <span>
+            {copy.room.at} {clock(at.ts)}
+          </span>
+        ) : r.status === "resolved" && r.outcomeBps !== null ? (
           <span className="font-sans text-label font-medium text-ink">
             {r.outcomeBps >= 5000 ? copy.room.resolvedYes : copy.room.resolvedNo}
           </span>

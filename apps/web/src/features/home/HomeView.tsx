@@ -5,6 +5,7 @@ import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar } from "../../components/shell/ChannelBar";
 import { DateDivider, MessageRow } from "../../components/shell/MessageRow";
 import { ButtonLink } from "../../components/ui/Button";
+import { RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
 import {
   isCallable,
@@ -81,6 +82,7 @@ export function HomeView() {
         ) : null}
 
         <DateDivider label={copy.shell.openNow} />
+        {!rooms.data && !rooms.isError ? <RowsSkeleton rows={3} mark /> : null}
         {rooms.data && !callable.length ? (
           <p className="text-small text-mute-text">{copy.shell.noRooms}</p>
         ) : null}

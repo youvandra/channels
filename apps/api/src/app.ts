@@ -108,6 +108,9 @@ export function createApp({
         queue.push(e);
         wake?.();
       });
+      // One heartbeat at once: proxies hold the response headers until the first bytes, so
+      // without it a client only learns the stream is open after 15 s.
+      await stream.writeSSE({ event: "heartbeat", data: String(now()) });
       const beat = setInterval(() => {
         stream.writeSSE({ event: "heartbeat", data: String(now()) }).catch(() => {});
       }, ops.sseHeartbeatS * 1000);

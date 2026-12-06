@@ -55,9 +55,31 @@ abstract class Layer implements ISeriesPrimitive<Time> {
  */
 export class StagesLayer extends Layer {
   private span: { lock: number; close: number } | null = null;
+  constructor(
+    palette: Palette,
+    private labels: { lock: string; close: string },
+  ) {
+    super(palette);
+  }
   set(lock: number, close: number) {
     this.span = { lock, close };
     this.redraw();
+  }
+  /** Lock and Close sit on the time axis, never inside the plot, so no zoom makes them collide. */
+  timeAxisViews() {
+    if (!this.span) return [];
+    const p = this.palette;
+    const view = (ts: number, text: string, back: string) => ({
+      coordinate: () => this.x(ts) ?? -100,
+      text: () => text,
+      textColor: () => p.white,
+      backColor: () => back,
+      visible: () => this.x(ts) !== null,
+    });
+    return [
+      view(this.span.lock, this.labels.lock, p.inkSoft),
+      view(this.span.close, this.labels.close, p.ink),
+    ];
   }
   paneViews() {
     return [
@@ -108,9 +130,31 @@ export type CallMark = {
 export class CallsLayer extends Layer {
   private marks: CallMark[] = [];
   private pinned: string | null = null;
+  private fresh = new Set<string>();
   set(marks: CallMark[]) {
     this.marks = marks;
     this.redraw();
+  }
+  /** Calls that just arrived get a soft ring for a few seconds: "this one is new". */
+  setFresh(keys: Set<string>) {
+    this.fresh = keys;
+    this.redraw();
+  }
+  /** The mark under a point (CSS px), within `radius`: hover and click find calls by shape. */
+  nearest(px: number, py: number, radius = 12): CallMark | null {
+    let best: CallMark | null = null;
+    let bestD = radius * radius;
+    for (const m of this.marks) {
+      const x = this.x(m.slot);
+      const y = this.y(m.qPct);
+      if (x === null || y === null) continue;
+      const d = (x - px) ** 2 + (y - py) ** 2;
+      if (d <= bestD) {
+        best = m;
+        bestD = d;
+      }
+    }
+    return best;
   }
   pin(key: string | null) {
     this.pinned = key;
@@ -132,6 +176,12 @@ export class CallsLayer extends Layer {
                 if (x === null || y === null) continue;
                 const big = m.key === this.pinned;
                 const s = big ? 13 : 10;
+                if (this.fresh.has(m.key)) {
+                  c.fillStyle = p.alpha(m.voice === "you" ? p.persimmon : p.ink, 0.12);
+                  c.beginPath();
+                  c.arc(x, y, s * 1.5, 0, Math.PI * 2);
+                  c.fill();
+                }
                 c.fillStyle = p.white;
                 c.beginPath();
                 c.arc(x, y, s * 0.72, 0, Math.PI * 2);

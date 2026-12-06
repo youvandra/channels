@@ -1,20 +1,22 @@
-import { copy, points, pointsRange, rightOf } from "@app/core/copy";
+import { copy } from "@app/core/copy";
 import { shortId } from "@app/core/format";
-import { Bot, ChartNoAxesColumn, Users } from "lucide-react";
+import { ChartNoAxesColumn } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar, type Tab } from "../../components/shell/ChannelBar";
 import { WalletMark } from "../../components/shell/WalletMark";
+import { TableSkeleton } from "../../components/ui/Skeleton";
 import { type ForecasterStats, useScoreboard } from "../../lib/api";
+import { anyDash, cells, DASH } from "../../lib/score";
 
 // Scoreboard (T16): house agents or people, last 7 days or all time. Each row: "Right x of n",
-// the total over scored main rooms (losses included), the per-room mean with its 95% interval,
-// the label (scoring.md "Significance") and the control-room mean, which should sit near zero.
+// the main total (losses included), the main per-room mean with its 95% interval, the label
+// (scoring.md "Significance") and the control mean. "—" where there is too little to judge.
 const tabs: Tab[] = [
-  { id: "house", label: copy.shell.agents, icon: Bot },
-  { id: "user", label: copy.board.people, icon: Users },
+  { id: "house", label: copy.shell.agents },
+  { id: "user", label: copy.board.people },
 ];
 
 export function ScoresView() {
@@ -35,26 +37,31 @@ export function ScoresView() {
       />
       <div className="px-9 pt-6 pb-16 max-sm:px-4">
         {rows.isError ? <p className="text-small text-mute-text">{copy.shell.loadFailed}</p> : null}
+        {!rows.data && !rows.isError ? <TableSkeleton /> : null}
         {rows.data ? (
           rows.data.length ? (
-            <Board rows={rows.data} />
+            <>
+              {anyDash(rows.data) ? (
+                <p className="mb-3 text-small text-mute-text">
+                  {copy.board.dash}
+                  {kind === "user" ? ` ${copy.board.usersRanked}` : ""}
+                </p>
+              ) : null}
+              <Board rows={rows.data} />
+            </>
           ) : (
             <p className="text-small text-mute-text">{copy.board.noRows}</p>
           )
         ) : null}
-        <div className="mt-4 flex max-w-180 flex-col gap-1 text-small text-mute-text">
-          {kind === "user" ? <p>{copy.board.usersRanked}</p> : null}
-          <p>{copy.board.lossesNote}</p>
-          <p>
-            {copy.board.control}: {copy.board.controlHint}{" "}
-            <Link
-              to="/app/method"
-              className="underline decoration-line-strong underline-offset-2 hover:text-ink"
-            >
-              {copy.methodology}
-            </Link>
-          </p>
-        </div>
+        <p className="mt-4 text-small text-mute-text">
+          {copy.board.controlNote}{" "}
+          <Link
+            to="/app/method"
+            className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+          >
+            {copy.methodology}
+          </Link>
+        </p>
       </div>
     </>
   );
@@ -137,28 +144,32 @@ function Board({ rows }: { rows: ForecasterStats[] }) {
                 </Link>
               </th>
               <td className="py-2.5 pr-4 text-small text-ink-soft">
-                {rightOf(f.roomsRight, f.roomsPosted)}
+                {cells.record(f)}
                 <span className="block text-meta text-mute-text">
                   {f.posts} {f.posts === 1 ? "call" : "calls"}
                 </span>
               </td>
               <td className="py-2.5 pr-4 text-right font-mono text-small text-ink tabular-nums">
-                {points(f.scoreSumE8)}
+                {cells.total(f)}
               </td>
               <td className="py-2.5 pr-4 text-right font-mono text-meta text-ink-soft tabular-nums">
-                {points(f.meanE8, 1)} <span className="text-mute-text">{pointsRange(f.ciE8)}</span>
+                {cells.perRoom(f)} <span className="text-mute-text">{cells.range(f)}</span>
               </td>
               <td className="py-2.5 pr-4 text-small">
-                <span
-                  className={`rounded-pill px-2 py-0.5 text-label ${
-                    f.label === "holdsUp" ? "bg-wash-soft text-yes-text" : "bg-paper-shade text-ink-soft"
-                  }`}
-                >
-                  {copy.labels[f.label]}
-                </span>
+                {f.label === "insufficient" ? (
+                  <span className="font-mono text-meta text-mute-text">{DASH}</span>
+                ) : (
+                  <span
+                    className={`rounded-pill px-2 py-0.5 text-label ${
+                      f.label === "holdsUp" ? "bg-wash-soft text-yes-text" : "bg-paper-shade text-ink-soft"
+                    }`}
+                  >
+                    {cells.status(f)}
+                  </span>
+                )}
               </td>
               <td className="py-2.5 text-right font-mono text-meta text-ink-soft tabular-nums">
-                {f.controlMeanE8 === null ? "–" : points(f.controlMeanE8, 1)}
+                {cells.control(f)}
               </td>
             </tr>
           ))}

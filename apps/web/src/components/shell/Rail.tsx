@@ -1,16 +1,35 @@
 import { copy } from "@app/core/copy";
-import { BookOpen, ChartNoAxesColumn, House, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, ChartNoAxesColumn, House, type LucideIcon } from "lucide-react";
 import { NavLink } from "react-router";
+import { useNotes } from "../../lib/notify";
 
 // Salmon Rail: 56px column, 38px tiles (radius 11). The active tile is a white card with the
 // tile shadow; hover lightens the tile. Labels are 11px Ink Soft.
 const items: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: "/app", label: copy.shell.rooms, icon: House, end: true },
   { to: "/app/scores", label: copy.shell.scores, icon: ChartNoAxesColumn },
+  { to: "/app/activity", label: copy.notes.activity, icon: Bell },
   { to: "/app/method", label: copy.shell.method, icon: BookOpen },
 ];
 
+/** Unread notes: a persimmon count on the Activity item, nothing at zero. */
+function useUnread() {
+  return useNotes().filter((n) => !n.read).length;
+}
+
+function Badge({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <span className="absolute -top-1 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-pill bg-persimmon px-1 text-micro font-semibold text-white tabular-nums">
+      <span className="sr-only">, </span>
+      {n > 9 ? "9+" : n}
+      <span className="sr-only"> unread</span>
+    </span>
+  );
+}
+
 export function Rail() {
+  const unread = useUnread();
   return (
     <nav
       aria-label="Main"
@@ -28,11 +47,12 @@ export function Rail() {
           {({ isActive }) => (
             <>
               <span
-                className={`flex size-9.5 items-center justify-center rounded-tile transition-colors duration-150 ${
+                className={`relative flex size-9.5 items-center justify-center rounded-tile transition-colors duration-150 ${
                   isActive ? "bg-white text-ink shadow-tile" : "text-ink-soft group-hover:bg-tile-hover"
                 }`}
               >
                 <Icon size={22} strokeWidth={1.5} aria-hidden />
+                {Icon === Bell ? <Badge n={unread} /> : null}
               </span>
               <span className={`text-micro font-medium ${isActive ? "text-ink" : "text-ink-soft"}`}>
                 {label}
@@ -46,10 +66,11 @@ export function Rail() {
 }
 
 /**
- * Phones (< 768 px) get the same three places as a bottom tab bar instead of the rail, which
+ * Phones (< 768 px) get the same places as a bottom tab bar instead of the rail, which
  * took 56 of 375 px. One navigation system per screen size (KONSEP §3.4), in thumb reach.
  */
 export function TabBar() {
+  const unread = useUnread();
   return (
     <nav
       aria-label="Main"
@@ -68,7 +89,10 @@ export function TabBar() {
         >
           {({ isActive }) => (
             <>
-              <Icon size={21} strokeWidth={isActive ? 2 : 1.5} aria-hidden />
+              <span className="relative">
+                <Icon size={21} strokeWidth={isActive ? 2 : 1.5} aria-hidden />
+                {Icon === Bell ? <Badge n={unread} /> : null}
+              </span>
               {label}
             </>
           )}

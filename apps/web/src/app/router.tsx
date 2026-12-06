@@ -33,6 +33,10 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import("../features/profile/ProfileView")).ProfileView }),
       },
       {
+        path: "activity",
+        lazy: async () => ({ Component: (await import("../features/activity/ActivityView")).ActivityView }),
+      },
+      {
         path: "method",
         lazy: async () => ({ Component: (await import("../features/method/MethodView")).MethodView }),
       },
