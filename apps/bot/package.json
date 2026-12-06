@@ -1,0 +1,18 @@
+{
+  "name": "@app/bot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bot": "bun src/run.ts"
+  },
+  "dependencies": {
+    "@app/config": "*",
+    "@app/core": "*",
+    "@app/db": "*",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.14"
+  }
+}

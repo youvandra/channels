@@ -15,6 +15,13 @@
       "when": 1796502560829,
       "tag": "0001_relay_log",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796530439438,
+      "tag": "0002_telegram",
+      "breakpoints": true
     }
   ]
 }

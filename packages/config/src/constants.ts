@@ -78,6 +78,26 @@ export const geofence = {
   noTradeLinks: ["US", "CA", "GB", "ID", "CU", "IR", "KP", "SY", "RU", "BY"],
 } as const;
 
+export const telegram = {
+  /** Gap alerts across all chats: at most this many per UTC day, this far apart, one per room. */
+  alertsPerDay: 3,
+  alertCooldownS: 1800,
+  /**
+   * Trading cost the gap must clear before it is worth an alert, in bps of price. World has not
+   * published its fee; 200 = 2c a contract, the last published fee on the same rail (Phantom +
+   * Kalshi). Change it when World publishes one.
+   */
+  feeBps: 200,
+  /** The gap must also clear 2 standard errors of the house agents' average (needs 2+ agents). */
+  sigmas: 2,
+  minAgents: 2,
+  /** Daily results go out at this UTC hour (08:00 WIB) for the UTC day before. */
+  dailyHourUtc: 1,
+  /** Long poll length for getUpdates, and the alert/daily check interval. */
+  pollTimeoutS: 30,
+  checkEveryS: 60,
+} as const;
+
 export const ops = {
   healthMaxTickAgeS: 120,
   sseHeartbeatS: 15,

@@ -16,7 +16,7 @@ HOST=${HOST:?HOST=<ip-with-dashes>.sslip.io or a domain}
 BACKUP_BUCKET=${BACKUP_BUCKET:?}
 REPO=${REPO:-https://github.com/youvandra/noyna.git}
 BUN_VERSION=${BUN_VERSION:-1.3.14}
-SERVICES=(keeper rollover resolver crank agents indexer api)
+SERVICES=(keeper rollover resolver crank agents indexer api bot)
 # SSM runs commands without HOME, which the bun installer and caddy read.
 export DEBIAN_FRONTEND=noninteractive AWS_REGION=${AWS_REGION:-us-east-1} HOME=${HOME:-/root}
 log() { printf '[bootstrap] %s\n' "$*"; }
@@ -79,6 +79,7 @@ chown noyna:noyna /etc/noyna/keys/*.json && chmod 0600 /etc/noyna/keys/*.json
   echo "BACKUP_BUCKET=$BACKUP_BUCKET"
   echo "DATABASE_URL=postgres:///noyna?host=/var/run/postgresql"
   echo "GEOIP_DB=/var/lib/noyna/geo/dbip-country-lite.mmdb"
+  echo "SITE_URL=https://$HOST"
   echo "GIT_SHA=$(git -C /opt/noyna rev-parse --short HEAD)"
   aws ssm get-parameters-by-path --path /noyna/devnet/env --with-decryption \
     --query 'Parameters[].[Name,Value]' --output json |

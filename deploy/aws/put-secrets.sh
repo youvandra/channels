@@ -9,7 +9,7 @@ set -euo pipefail
 
 KEY_DIR=${KEY_DIR:-$HOME/.config/noyna/devnet}
 ENV_FILE=${ENV_FILE:-apps/services/.env}
-SETTINGS=(MAINNET_RPC DEVNET_RPC PYTH_API_KEY COINGECKO_API_KEY)
+SETTINGS=(MAINNET_RPC DEVNET_RPC PYTH_API_KEY COINGECKO_API_KEY TELEGRAM_BOT_TOKEN)
 export AWS_REGION=${AWS_REGION:-us-east-1} AWS_PAGER=""
 
 put() { # name, value-source (file://path or literal through stdin-free arg)

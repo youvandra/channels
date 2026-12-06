@@ -8,6 +8,7 @@ export default defineConfig({
       "apps/services/src/**/*.test.ts",
       "apps/api/src/**/*.test.ts",
       "apps/indexer/src/**/*.test.ts",
+      "apps/bot/src/**/*.test.ts",
     ],
   },
 });

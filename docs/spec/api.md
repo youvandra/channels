@@ -48,7 +48,9 @@ Responses carry `tradeLinks: boolean`, false for US, CA, GB, ID and sanctioned r
 | `quotes` | `source_hash` | room, fetched_at, source, raw (jsonb): the exact quote behind each tick, for `verify` |
 | `world_snapshots` | `snapshot_hash` | room, world_market, slot, raw (bytea) or resolve tx signature |
 | `relay_log` | `id` | authority_hash, room, ts, status, error, fee_lamports, ip_hash, signature. Written by the API; the only table the chain cannot rebuild |
-| `tg_subs` | `chat_id` | rooms (array), alerts (bool), created_at |
+| `tg_subs` | `chat_id` | daily, alerts, paused (bool), created_at. Written by the bot ([telegram.md](telegram.md)) |
+| `tg_alerts` | `id` | room, ts, gap_bps, threshold_bps, chats: every gap alert sent, for the caps |
+| `bot_state` | `name` | value: Telegram update offset, last day the results went out |
 | `cursor` | `name` | last processed signature and slot per stream |
 | `daily` | `day` | outside wallets, calls, rooms scored: feeds `/stats` |
 

@@ -164,3 +164,35 @@ export const relayLog = pgTable(
   },
   (t) => [index("relay_authority_ts").on(t.authorityHash, t.ts), index("relay_ip_ts").on(t.ipHash, t.ts)],
 );
+
+/**
+ * Telegram chats that started the bot (apps/bot). Like relay_log, the chain cannot rebuild it.
+ * daily: the morning results; alerts: opt-in gap alerts; paused: /pause, nothing is sent.
+ */
+export const tgSubs = pgTable("tg_subs", {
+  chatId: n64("chat_id").primaryKey(),
+  daily: boolean("daily").notNull().default(true),
+  alerts: boolean("alerts").notNull().default(false),
+  paused: boolean("paused").notNull().default(false),
+  createdAt: n64("created_at").notNull(),
+});
+
+/** Every gap alert the bot sent, for the daily cap, the cooldown and one alert per room. */
+export const tgAlerts = pgTable(
+  "tg_alerts",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    room: text("room").notNull(),
+    ts: n64("ts").notNull(),
+    gapBps: integer("gap_bps").notNull(),
+    thresholdBps: integer("threshold_bps").notNull(),
+    chats: integer("chats").notNull(),
+  },
+  (t) => [index("tg_alerts_ts").on(t.ts), index("tg_alerts_room").on(t.room)],
+);
+
+/** Small bot state: the Telegram update offset and the last day the results went out. */
+export const botState = pgTable("bot_state", {
+  name: text("name").primaryKey(),
+  value: text("value").notNull(),
+});

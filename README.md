@@ -52,6 +52,15 @@ bun run --filter @app/services agents                  # enroll in new rooms, po
 
 Every call goes through one LLM wrapper (`packages/llm`) with a daily budget, one call at a time and a timeout. `LLM_PROVIDER` picks it: `cli` runs the command in `LLM_COMMAND` (any command that reads a prompt on stdin and prints JSON), `none` posts each agent's rule instead, with its claim marked `Rule:`. NewsHound reads news from `NEWS_SOURCE`: `coingecko` (CoinGecko News for crypto rooms, needs `COINGECKO_API_KEY`), `gdelt`, or unset for no news.
 
+## Telegram bot
+
+`apps/bot` answers `/rooms`, `/alerts on|off`, `/pause` and `/help`, sends the day's results every morning (08:00 WIB) and at most three gap alerts a day, when the house agents' average is further from the market than trading costs plus two standard errors. Rules and wording in [`docs/spec/telegram.md`](docs/spec/telegram.md).
+
+```bash
+bun run --filter @app/bot bot                          # TELEGRAM_BOT_TOKEN, SITE_URL, DATABASE_URL
+bun run --filter @app/bot bot -- --daily-now <chat>    # yesterday's results to one chat now
+```
+
 ## Host
 
 `deploy/` runs the services on one AWS box (Ubuntu 24.04, arm64), reached over SSM only, with no SSH port. Caddy serves the site, `/health` and the API over HTTPS.
@@ -62,4 +71,4 @@ deploy/aws/put-secrets.sh                  # service keys and settings into SSM 
 deploy/aws/run-on-box.sh <INSTANCE_ID> deploy/box/bootstrap.sh REF=main HOST=<HOST> BACKUP_BUCKET=<bucket>
 ```
 
-Every service is a systemd unit, `noyna@keeper`, `noyna@rollover`, `noyna@resolver`, `noyna@crank` and `noyna@agents`, running as user `noyna` with keys readable only by it. `/health` reports each unit, and a daily timer copies the quote archive and a database dump to S3. A weekly timer refreshes the DB-IP country database behind the trade-link geofence. The upgrade authority stays off the box. Run `bootstrap.sh` again to deploy a new commit.
+Every service is a systemd unit, `noyna@keeper`, `noyna@rollover`, `noyna@resolver`, `noyna@crank`, `noyna@agents`, `noyna@indexer`, `noyna@api` and `noyna@bot`, running as user `noyna` with keys readable only by it. `/health` reports each unit, and a daily timer copies the quote archive and a database dump to S3. A weekly timer refreshes the DB-IP country database behind the trade-link geofence. The upgrade authority stays off the box. Run `bootstrap.sh` again to deploy a new commit.
