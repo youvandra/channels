@@ -5,6 +5,14 @@ import { LandingPage } from "../features/landing/LandingPage";
 export const router = createBrowserRouter([
   { path: "/", element: <LandingPage /> },
   {
+    path: "/stats",
+    lazy: async () => ({ Component: (await import("../features/site/StatsPage")).StatsPage }),
+  },
+  {
+    path: "/legal",
+    lazy: async () => ({ Component: (await import("../features/site/LegalPage")).LegalPage }),
+  },
+  {
     path: "/app",
     lazy: async () => ({ Component: (await import("../components/shell/AppShell")).AppShell }),
     children: [

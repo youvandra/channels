@@ -2,6 +2,7 @@ import { product } from "@app/config/constants";
 import { copy } from "@app/core/copy";
 import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "../../components/ui/Button";
+import { SiteFooter } from "../site/SitePage";
 
 // Placeholder landing in the Salmon system; the real landing (live room hero) is a later task.
 export function LandingPage() {
@@ -27,6 +28,7 @@ export function LandingPage() {
           </ButtonLink>
         </div>
       </section>
+      <SiteFooter />
     </main>
   );
 }
