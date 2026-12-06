@@ -3,10 +3,10 @@ import { Menu, X } from "lucide-react";
 import { createContext, useContext, useState } from "react";
 import { Outlet } from "react-router";
 import { IconButton } from "../ui/Button";
-import { Rail } from "./Rail";
+import { Rail, TabBar } from "./Rail";
 import { SidePanel } from "./SidePanel";
 
-// The app frame: Rail | Side Panel | main. The design's glass window over a photo is dropped
+// The app frame: Rail | Side Panel | main; on phones main over a bottom tab bar. The design's glass window over a photo is dropped
 // (owner rule): Paper fills the viewport. Below 1024px the side panel opens over a scrim.
 const PanelToggle = createContext<() => void>(() => {});
 
@@ -24,7 +24,7 @@ export function AppShell() {
   const [open, setOpen] = useState(false);
   return (
     <PanelToggle.Provider value={() => setOpen(true)}>
-      <div className="flex h-dvh overflow-hidden bg-paper-shade">
+      <div className="flex h-dvh overflow-hidden bg-paper-shade max-md:flex-col">
         <Rail />
         <aside className="h-full shrink-0 max-lg:hidden">
           <SidePanel />
@@ -48,6 +48,7 @@ export function AppShell() {
         <main className="my-2 mr-2 min-w-0 flex-1 overflow-y-auto rounded-card border border-line bg-paper max-sm:m-0 max-sm:rounded-none max-sm:border-0">
           <Outlet />
         </main>
+        <TabBar />
       </div>
     </PanelToggle.Provider>
   );

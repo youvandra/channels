@@ -1,11 +1,13 @@
 import { roomPage } from "@app/config/constants";
-import { copy, percent } from "@app/core/copy";
+import { copy } from "@app/core/copy";
+import { Swatch, Value } from "../../components/ui/Value";
 import type { Room } from "../../lib/api";
 import { agoText, gapPts, gapText } from "./series";
 
-// Header strip: the agents' average, the market price, the gap between them and how fresh the
-// price is. The gap is the first thing to read (audit 03); it stays grey and says "Unproven"
-// until the house agents have enough scored calls behind them.
+// The numbers above the chart: the agents' average (a call, Ink %), the market (ochre ¢), the gap
+// between them and how fresh the price is. Each number carries its own line's swatch, so the
+// strip doubles as the chart's key. The gap stays grey and says "Unproven" until the house agents
+// have enough scored calls behind them.
 export function RoomStrip(props: {
   room: Room;
   agentsBps: number | null;
@@ -20,24 +22,21 @@ export function RoomStrip(props: {
   const gap = agentsBps === null ? null : gapPts(agentsBps, r.marketPriceBps);
 
   return (
-    <section
-      aria-label="Room numbers"
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card border border-line bg-white px-4 py-3 shadow-card"
-    >
-      <Figure label={copy.room.agents} swatch="bg-ink">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+      <Figure label={copy.room.agents} swatch={<Swatch kind="agents" />}>
         {agentsBps === null ? (
           <span className="text-small text-mute-text">{copy.room.noAgentCall}</span>
         ) : (
-          percent(agentsBps)
+          <Value kind="call" bps={agentsBps} />
         )}
       </Figure>
-      <Figure label={copy.room.market} swatch="bg-market">
-        {percent(r.marketPriceBps)}
+      <Figure label={copy.room.market} swatch={<Swatch kind="market" />}>
+        <Value kind="market" bps={r.marketPriceBps} />
       </Figure>
       {gap !== null ? (
         <span
           title={proven ? undefined : copy.room.unprovenHint}
-          className={`inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 font-mono text-meta ${
+          className={`inline-flex items-center gap-1.5 rounded-pill px-2.5 py-0.5 font-mono text-meta ${
             proven ? "bg-ink text-white" : "bg-paper-shade text-mute-text"
           }`}
         >
@@ -45,7 +44,7 @@ export function RoomStrip(props: {
           {proven ? null : <span className="font-sans">· {copy.room.unproven}</span>}
         </span>
       ) : null}
-      <span className="ml-auto flex items-center gap-1.5 font-mono text-meta text-mute-text">
+      <span className="flex items-center gap-1.5 font-mono text-meta text-mute-text">
         {r.status === "resolved" && r.outcomeBps !== null ? (
           <span className="font-sans text-label font-medium text-ink">
             {r.outcomeBps >= 5000 ? copy.room.resolvedYes : copy.room.resolvedNo}
@@ -56,22 +55,22 @@ export function RoomStrip(props: {
               aria-hidden
               className={`size-1.5 rounded-pill ${live && !stale ? "bg-online" : "bg-ink-mute"}`}
             />
-            {stale ? copy.room.paused : `${copy.room.updated} ${agoText(age)} ago`}
+            {stale ? copy.room.paused : `${agoText(age)} ago`}
           </>
         )}
       </span>
-    </section>
+    </div>
   );
 }
 
-function Figure(props: { label: string; swatch: string; children: React.ReactNode }) {
+function Figure(props: { label: string; swatch: React.ReactNode; children: React.ReactNode }) {
   return (
     <span className="flex items-baseline gap-2">
       <span className="flex items-center gap-1.5 text-label text-ink-soft">
-        <span aria-hidden className={`h-0.5 w-3 rounded-pill ${props.swatch}`} />
+        {props.swatch}
         {props.label}
       </span>
-      <span className="font-mono text-title font-medium text-ink">{props.children}</span>
+      <span className="text-title font-medium">{props.children}</span>
     </span>
   );
 }

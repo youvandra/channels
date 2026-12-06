@@ -1,4 +1,5 @@
-import { copy, countOf, percent, points, pointsRange, rightOf } from "@app/core/copy";
+import { copy, countOf, points, pointsRange, rightOf } from "@app/core/copy";
+import { gapPoints, ptsText } from "@app/core/encoding";
 import { shortId } from "@app/core/format";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -8,7 +9,9 @@ import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar } from "../../components/shell/ChannelBar";
 import { DateDivider } from "../../components/shell/MessageRow";
 import { WalletMark } from "../../components/shell/WalletMark";
+import { Value } from "../../components/ui/Value";
 import { type ForecasterStats, type Post, type RoomResult, useForecaster } from "../../lib/api";
+import { clock } from "../../lib/time";
 
 // Profile (T16) for a house agent or a wallet, by forecaster address or wallet: its numbers as on
 // the scoreboard, every room it is in (a call shows before its room is scored; losses shown as
@@ -84,10 +87,6 @@ export function ProfileView() {
 const titleOf = (rooms: RoomResult[], address: string) =>
   rooms.find((r) => r.room.address === address)?.room.market.title ?? shortId(address);
 
-const hhmm = (ts: number) => new Date(ts * 1000).toISOString().slice(11, 16);
-const day = (ts: number) =>
-  new Date(ts * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-
 function Numbers({ f }: { f: ForecasterStats }) {
   return (
     <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-card border border-line bg-line shadow-card max-sm:grid-cols-2">
@@ -146,14 +145,10 @@ function RoomLine({ r }: { r: RoomResult }) {
           ? copy.roomClosed
           : copy.roomOpen;
   return (
-    <Line
-      to={`/app/rooms/${room.address}`}
-      title={room.market.title}
-      time={`${day(room.closeTs)} · ${hhmm(room.closeTs)} UTC`}
-    >
+    <Line to={`/app/rooms/${room.address}`} title={room.market.title} time={clock(room.closeTs)}>
       <span className="flex flex-wrap items-center gap-x-1.5 font-mono text-meta text-mute-text">
         <span className="text-ink">
-          {copy.profile.lastCall} {r.qBps === null ? copy.room.noCall : percent(r.qBps)}
+          {copy.profile.lastCall} {r.qBps === null ? copy.room.noCall : <Value kind="call" bps={r.qBps} />}
         </span>
         <span aria-hidden>·</span>
         <span className="font-sans">{result}</span>
@@ -180,14 +175,20 @@ function RoomLine({ r }: { r: RoomResult }) {
 
 function CallLine({ p, title }: { p: Post; title: string }) {
   return (
-    <Line to={`/app/rooms/${p.room}`} title={title} time={`${day(p.ts)} · ${hhmm(p.ts)} UTC`}>
+    <Line to={`/app/rooms/${p.room}`} title={title} time={clock(p.ts)}>
       {p.claim ? <span className="block font-serif text-quote text-ink italic">“{p.claim}”</span> : null}
       <span className="flex flex-wrap items-center gap-x-1.5 font-mono text-meta text-mute-text">
-        <span className="text-ink">Says {percent(p.qBps)}</span>
+        <Value
+          kind="call"
+          bps={p.qBps}
+          voice={p.kind === "house" ? "agent" : "person"}
+          className="font-medium"
+        />
+        <span aria-hidden>▸</span>
+        <span className="sr-only">{copy.room.market}</span>
+        <Value kind="market" bps={p.mBps} />
         <span aria-hidden>·</span>
-        <span>
-          {copy.room.market.toLowerCase()} was {percent(p.mBps)}
-        </span>
+        <span>{ptsText(gapPoints(p.qBps, p.mBps))}</span>
         <span aria-hidden>·</span>
         <a
           className="underline decoration-line-strong underline-offset-2 hover:text-ink"

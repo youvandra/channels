@@ -3,14 +3,19 @@ import {
   agentsLine,
   agentsNow,
   agoText,
+  fitRange,
   gapPts,
   gapText,
   grid,
   marketLine,
   type PostIn,
-  sample,
+  type Range,
+  ranges,
+  sampleMarket,
+  sampleSteps,
   slotOf,
   verdict,
+  visibleSpan,
 } from "./series";
 
 const post = (ts: number, forecaster: string, qBps: number, kind: "house" | "user" = "house"): PostIn => ({
@@ -73,16 +78,53 @@ describe("words", () => {
 });
 
 describe("chart grid", () => {
-  it("samples every series on one minute grid", () => {
-    const slots = grid(1000, 1200);
-    expect(slots).toEqual([1000, 1060, 1120, 1180]);
-    expect(slotOf(1119, 1000)).toBe(1060);
+  it("puts every series on one 15 s grid", () => {
+    expect(grid(1000, 1050)).toEqual([1000, 1015, 1030, 1045]);
+    expect(slotOf(1029, 1000)).toBe(1015);
+  });
+
+  it("holds the market flat between ticks, as scoring does, without looking ahead", () => {
+    const slots = grid(1000, 1090);
     const pts = [
-      { ts: 1010, bps: 4000 },
-      { ts: 1050, bps: 5000 },
-      { ts: 1130, bps: 6000 },
+      { ts: 1015, bps: 4000 },
+      { ts: 1045, bps: 7000 },
     ];
-    expect(sample(pts, slots, 1150)).toEqual([50, 50, 60, null]);
-    expect(sample([{ ts: 1100, bps: 1000 }], slots, 2000)).toEqual([null, 10, 10, 10]);
+    // Nothing before the first tick; on a tick, exactly its value; between ticks, the last one.
+    expect(sampleMarket(pts, slots, 1060)).toEqual([null, 40, 40, 70, 70, null, null]);
+    // A tick after `until` has not happened yet.
+    expect(sampleMarket(pts, slots, 1030)).toEqual([null, 40, 40, null, null, null, null]);
+  });
+
+  it("steps the agents' line on the slot of the call", () => {
+    const slots = grid(1000, 1060);
+    const pts = [
+      { ts: 1020, bps: 6000 },
+      { ts: 1031, bps: 5000 },
+    ];
+    expect(sampleSteps(pts, slots, 1050)).toEqual([null, 60, 50, 50, null]);
+  });
+});
+
+describe("chart scale", () => {
+  it("fits the values with padding and a minimum span", () => {
+    expect(fitRange([40, 44])).toEqual({ min: 32, max: 52 });
+    expect(fitRange([10, 60])).toEqual({ min: 5, max: 65 });
+    expect(fitRange([2, 5])).toEqual({ min: 0, max: 20 });
+    expect(fitRange([97, 99])).toEqual({ min: 80, max: 100 });
+    expect(fitRange([])).toEqual({ min: 0, max: 100 });
+  });
+
+  it("offers minutes for hourly rooms and hours for long ones", () => {
+    expect(ranges(3600).map((r) => r.id)).toEqual(["15m", "30m", "window"]);
+    expect(ranges(9 * 3600).map((r) => r.id)).toEqual(["1h", "4h", "window"]);
+  });
+
+  it("follows now inside the room, whole room for Window or after close", () => {
+    const room = { openTs: 0, closeTs: 3600 };
+    const [m15, , win] = ranges(3600) as [Range, Range, Range];
+    expect(visibleSpan(m15, room, 0, 1200)).toEqual({ from: 390, to: 1290 });
+    expect(visibleSpan(win, room, 0, 1200)).toEqual({ from: 0, to: 3600 });
+    expect(visibleSpan(m15, room, 0, 4000)).toEqual({ from: 0, to: 3600 });
+    expect(visibleSpan(m15, room, 0, 100)).toEqual({ from: 0, to: 190 });
   });
 });

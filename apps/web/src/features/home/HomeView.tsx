@@ -1,10 +1,11 @@
-import { copy, percent } from "@app/core/copy";
+import { copy } from "@app/core/copy";
 import { BookOpen, ChartNoAxesColumn, Hash, PenLine } from "lucide-react";
 import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar } from "../../components/shell/ChannelBar";
 import { DateDivider, MessageRow } from "../../components/shell/MessageRow";
 import { ButtonLink } from "../../components/ui/Button";
+import { Value } from "../../components/ui/Value";
 import {
   isCallable,
   type Room,
@@ -13,7 +14,7 @@ import {
   useOpenRooms,
   useStats,
 } from "../../lib/api";
-import { nowS, untilText } from "../../lib/time";
+import { clock, nowS, untilText } from "../../lib/time";
 import { gapPts, gapText } from "../room/series";
 import { byGap } from "./order";
 
@@ -108,7 +109,7 @@ export function HomeView() {
                   to={`/app/rooms/${r.address}`}
                   avatar={<RoomAvatar room={r} />}
                   name={r.market.title}
-                  time={`closed ${hhmm(r.closeTs)}`}
+                  time={`closed ${clock(r.closeTs)}`}
                 >
                   <GapLine room={r} />
                 </MessageRow>
@@ -127,7 +128,7 @@ export function HomeView() {
                   to={`/app/rooms/${r.address}`}
                   avatar={<RoomAvatar room={r} />}
                   name={r.market.title}
-                  time={`closed ${hhmm(r.closeTs)}`}
+                  time={`closed ${clock(r.closeTs)}`}
                 >
                   <span className="font-medium text-ink">
                     {r.status === "void"
@@ -149,8 +150,6 @@ export function HomeView() {
   );
 }
 
-const hhmm = (ts: number) => `${new Date(ts * 1000).toISOString().slice(11, 16)} UTC`;
-
 function RoomAvatar({ room: r }: { room: Room }) {
   return r.market.imageUrl ? (
     <img src={r.market.imageUrl} alt="" className="size-9.5 object-cover" />
@@ -161,17 +160,17 @@ function RoomAvatar({ room: r }: { room: Room }) {
   );
 }
 
-/** "Agents 63% · Market 58% · Gap +5 pts", or the market price alone before any agent call. */
+/** "Agents 63% · Market 58¢ · Gap +5 pts", or the market price alone before any agent call. */
 function GapLine({ room: r }: { room: Room }) {
   return (
     <span className="font-mono text-meta">
       {r.agentsBps !== null ? (
         <>
-          {copy.room.agents} <span className="text-ink">{percent(r.agentsBps)}</span>
+          {copy.room.agents} <Value kind="call" bps={r.agentsBps} />
           {" · "}
         </>
       ) : null}
-      {copy.room.market} <span className="text-market">{percent(r.marketPriceBps)}</span>
+      {copy.room.market} <Value kind="market" bps={r.marketPriceBps} />
       {" · "}
       {r.agentsBps !== null ? (
         <span className="text-ink">

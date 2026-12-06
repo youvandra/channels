@@ -9,3 +9,11 @@ export function untilText(ts: number, now: number): string {
 }
 
 export const nowS = () => Math.floor(Date.now() / 1000);
+
+/** A moment in the reader's own zone: "14:05" today, "7 Dec 14:05" on any other day. */
+export function clock(ts: number, today = nowS()): string {
+  const d = new Date(ts * 1000);
+  const hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  if (d.toDateString() === new Date(today * 1000).toDateString()) return hm;
+  return `${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${hm}`;
+}
