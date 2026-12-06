@@ -24,10 +24,18 @@ import { agentsLine, grid, marketLine, sample, slotOf } from "./series";
 
 type Row = { time: UTCTimestamp; value: number } | WhitespaceData<Time>;
 
-/** A token as a color string the chart library parses ("rgb(1, 2, 3)" or "rgba(...)"). */
+/**
+ * A token as a color string the chart library parses ("rgb(1, 2, 3)" or "rgba(...)"). The
+ * * browser resolves the variable, since the production CSS minifies tokens to hex values.
+ */
 function token(name: string, alpha = 1): string {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`);
-  const n = raw.match(/[\d.]+/g)?.slice(0, 3) ?? ["0", "0", "0"];
+  const probe = document.createElement("span");
+  probe.style.color = `var(--color-${name})`;
+  probe.style.display = "none";
+  document.body.append(probe);
+  const resolved = getComputedStyle(probe).color;
+  probe.remove();
+  const n = resolved.match(/[\d.]+/g)?.slice(0, 3) ?? ["0", "0", "0"];
   return alpha === 1 ? `rgb(${n.join(", ")})` : `rgba(${n.join(", ")}, ${alpha})`;
 }
 
