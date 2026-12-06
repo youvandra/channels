@@ -93,6 +93,40 @@ export const copy = {
     nextIn: "Next call in this room in",
     again: "Make another call",
   },
+  index: {
+    byGap: "Widest gap between agents and market first",
+    waiting: "Waiting for result",
+    results: "Latest results",
+    noAgentCall: "no agent call yet",
+  },
+  board: {
+    topic: "Main rooms. Losses included. Control rooms on their own.",
+    people: "People",
+    window7d: "7 days",
+    windowAll: "All time",
+    forecaster: "Forecaster",
+    record: "Record",
+    total: "Total",
+    perRoom: "Per room (95% interval)",
+    status: "Status",
+    control: "Control rooms",
+    controlHint: "Crypto Up rooms where no one should do better than the price. Should sit near 0.",
+    usersRanked: "People are ranked once they have 20 scored rooms. Every call is still scored.",
+    noRows: "No one here yet.",
+    lossesNote: "Totals add every scored room, including the ones below zero.",
+  },
+  profile: {
+    agent: "House agent",
+    wallet: "Wallet",
+    rooms: "Rooms",
+    calls: "Calls",
+    lastCall: "Last call",
+    pending: "not scored yet",
+    noRooms: "No rooms yet.",
+    notFound: "No forecaster with that address.",
+    inRoom: "in",
+    lateJoin: "joined late",
+  },
   labels: {
     insufficient: "Not enough calls yet",
     notSignificant: "Not significant yet",
@@ -116,6 +150,13 @@ export function points(sE8: number, digits = 0): string {
 /** The call in plain words, next to the sign button: "You: 63% YES on BTC Up, reason attached." */
 export function callSummary(pct: number, title: string, reason: boolean): string {
   return `You: ${pct}% YES on ${title}${reason ? ", reason attached" : ""}.`;
+}
+
+/** A 95% interval of S x 1e8 as points with one decimal and no unit: "[−0.4, +2.8]". */
+export function pointsRange(ci: [number, number] | null): string {
+  if (!ci) return "";
+  const bare = (e8: number) => points(e8, 1).replace(" pts", "");
+  return `[${bare(ci[0])}, ${bare(ci[1])}]`;
 }
 
 /** Basis points to a whole percent: 6300 -> "63%". */

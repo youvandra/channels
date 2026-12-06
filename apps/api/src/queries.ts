@@ -9,12 +9,17 @@ import { type ForecasterRow, type ScoredRow, toPost, toRoom, toRoomForecaster, t
 const SMOKE = current.smoke?.room ?? "";
 const notSmoke = ne(rooms.address, SMOKE);
 
+/** Rooms and posts on one profile page. */
+const PROFILE_LIMIT = 100;
+
 export type Ctx = { db: Db; now: number; tradeLinks: boolean };
 
-const NO_COUNTS = { forecasters: 0, posts: 0 };
+type Counts = { forecasters: number; posts: number; agentsBps: number | null };
+const NO_COUNTS: Counts = { forecasters: 0, posts: 0, agentsBps: null };
 
+/** Per room: forecasters, posts and the house agents' average call (latest call of each agent). */
 async function roomCounts(db: Db, addresses: string[]) {
-  if (!addresses.length) return new Map<string, { forecasters: number; posts: number }>();
+  if (!addresses.length) return new Map<string, Counts>();
   const f = await db
     .select({ room: forecasterRooms.room, n: count() })
     .from(forecasterRooms)
@@ -25,7 +30,12 @@ async function roomCounts(db: Db, addresses: string[]) {
     .from(posts)
     .where(inArray(posts.room, addresses))
     .groupBy(posts.room);
-  const out = new Map(addresses.map((a) => [a, { forecasters: 0, posts: 0 }]));
+  const latest = await db
+    .selectDistinctOn([posts.room, posts.forecaster], { room: posts.room, q: posts.qBps })
+    .from(posts)
+    .where(and(inArray(posts.room, addresses), eq(posts.kind, "house")))
+    .orderBy(posts.room, posts.forecaster, desc(posts.ts), desc(posts.postIndex));
+  const out = new Map<string, Counts>(addresses.map((a) => [a, { ...NO_COUNTS }]));
   for (const r of f) {
     const c = out.get(r.room);
     if (c) c.forecasters = r.n;
@@ -33,6 +43,12 @@ async function roomCounts(db: Db, addresses: string[]) {
   for (const r of p) {
     const c = out.get(r.room);
     if (c) c.posts = r.n;
+  }
+  const qs = new Map<string, number[]>();
+  for (const r of latest) qs.set(r.room, [...(qs.get(r.room) ?? []), r.q]);
+  for (const [room, q] of qs) {
+    const c = out.get(room);
+    if (c) c.agentsBps = Math.round(q.reduce((a, b) => a + b, 0) / q.length);
   }
   return out;
 }
@@ -143,6 +159,10 @@ async function postCounts(db: Db, addresses: string[]) {
   return new Map(rows.map((r) => [r.f, r.n]));
 }
 
+/**
+ * One forecaster's record: statistics from its scored rooms, then every room it is in (scored or
+ * not, newest first, so a fresh call shows before its room resolves) and its latest posts.
+ */
 export async function forecasterDetail(ctx: Ctx, id: string) {
   const { db, now, tradeLinks } = ctx;
   const [f] = await db
@@ -150,20 +170,43 @@ export async function forecasterDetail(ctx: Ctx, id: string) {
     .from(forecasters)
     .where(or(eq(forecasters.address, id), eq(forecasters.authority, id)));
   if (!f) return null;
-  const rows = await scoredRows(db, [f.address], null);
-  const [k, pc] = await Promise.all([houseCount(db), postCounts(db, [f.address])]);
-  const counts = await roomCounts(
-    db,
-    rows.map((r) => r.room.address),
-  );
+  const [scored, all, own, k, pc] = await Promise.all([
+    scoredRows(db, [f.address], null),
+    db
+      .select({
+        room: rooms,
+        s: forecasterRooms.s,
+        scored: forecasterRooms.scored,
+        lastQ: forecasterRooms.lastQ,
+        late: forecasterRooms.late,
+      })
+      .from(forecasterRooms)
+      .innerJoin(rooms, eq(rooms.address, forecasterRooms.room))
+      .where(and(eq(forecasterRooms.forecaster, f.address), notSmoke))
+      .orderBy(desc(rooms.closeTs))
+      .limit(PROFILE_LIMIT),
+    db
+      .select()
+      .from(posts)
+      .where(and(eq(posts.forecaster, f.address), ne(posts.room, SMOKE)))
+      .orderBy(desc(posts.ts), desc(posts.postIndex))
+      .limit(PROFILE_LIMIT),
+    houseCount(db),
+    postCounts(db, [f.address]),
+  ]);
+  const counts = await roomCounts(db, [
+    ...new Set([...all.map((r) => r.room.address), ...own.map((p) => p.room)]),
+  ]);
+  const sByRoom = new Map(all.filter((r) => r.scored).map((r) => [r.room.address, r.s]));
   return {
-    forecaster: toStats(f, rows.map(asScored), pc.get(f.address) ?? 0, k),
-    rooms: rows.map((r) => ({
+    forecaster: toStats(f, scored.map(asScored), pc.get(f.address) ?? 0, k),
+    rooms: all.map((r) => ({
       room: toRoom(r.room, counts.get(r.room.address) ?? NO_COUNTS, now, tradeLinks),
       qBps: r.lastQ,
-      sE8: r.s,
+      sE8: r.scored ? r.s : null,
       late: r.late,
     })),
+    posts: own.map((p) => toPost(p, f.name, sByRoom.get(p.room) ?? null)),
   };
 }
 

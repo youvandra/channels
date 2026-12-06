@@ -33,6 +33,9 @@ export const room = z.object({
   closeTs: unix,
   marketPriceBps: bps,
   marketPriceTs: unix,
+  /** Average of each house agent's latest call in this room; null before any agent call. Missing from
+   * API builds before T16, read as null. */
+  agentsBps: bps.nullable().default(null),
   outcomeBps: bps.nullable(),
   forecasters: z.number().int().nonnegative(),
   posts: z.number().int().nonnegative(),

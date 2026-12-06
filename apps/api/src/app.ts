@@ -149,6 +149,7 @@ export function createApp({
     return c.json({
       forecaster: schemas.forecasterStats.parse(d.forecaster),
       rooms: z.array(schemas.roomResult).parse(d.rooms),
+      posts: z.array(schemas.post).parse(d.posts),
     });
   });
 

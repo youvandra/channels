@@ -22,7 +22,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "agents/:id",
-        lazy: async () => ({ Component: (await import("../features/scores/ScoresView")).ScoresView }),
+        lazy: async () => ({ Component: (await import("../features/profile/ProfileView")).ProfileView }),
       },
       {
         path: "method",

@@ -1,7 +1,7 @@
 // Reads from the Noyna API (docs/spec/api.md). Every body is parsed with the shared zod schema,
 // so the UI only ever sees the shapes the API promises.
 import { errorSentences } from "@app/core/errors";
-import { forecasterStats, post, room, roomForecaster, stats, tick } from "@app/core/schemas";
+import { forecasterStats, post, room, roomForecaster, roomResult, stats, tick } from "@app/core/schemas";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -11,7 +11,8 @@ async function get<T>(path: string, schema: z.ZodType<T>): Promise<T> {
   return schema.parse(await res.json());
 }
 
-const rooms = z.object({ rooms: z.array(room), cursor: z.number().nullable() });
+// The API sends the next page's offset as a string (docs/spec/api.md).
+const rooms = z.object({ rooms: z.array(room), cursor: z.string().nullable() });
 const scoreboard = z.object({ rows: z.array(forecasterStats) });
 
 export function useOpenRooms() {
@@ -20,6 +21,49 @@ export function useOpenRooms() {
     queryFn: () => get("/rooms?status=open&limit=100", rooms),
     refetchInterval: 30_000,
     select: (d) => d.rooms,
+  });
+}
+
+/** Rooms past close still waiting for World's result, and the latest results. */
+export function useFinishedRooms() {
+  const closed = useQuery({
+    queryKey: ["rooms", "closed"],
+    queryFn: () => get("/rooms?status=closed&limit=50", rooms),
+    refetchInterval: 60_000,
+    select: (d) => d.rooms,
+  });
+  const resolved = useQuery({
+    queryKey: ["rooms", "resolved"],
+    queryFn: () => get("/rooms?status=resolved&limit=20", rooms),
+    refetchInterval: 60_000,
+    select: (d) => d.rooms,
+  });
+  return { closed, resolved };
+}
+
+export function useScoreboard(kind: "house" | "user", window: "7d" | "all") {
+  return useQuery({
+    queryKey: ["scoreboard", kind, window],
+    queryFn: () => get(`/scoreboard?kind=${kind}&window=${window}`, scoreboard),
+    refetchInterval: 60_000,
+    select: (d) => d.rows,
+  });
+}
+
+// `posts` is missing from API builds before T16.
+const profile = z.object({
+  forecaster: forecasterStats,
+  rooms: z.array(roomResult),
+  posts: z.array(post).default([]),
+});
+
+/** A forecaster by its address or its wallet (authority). */
+export function useForecaster(id: string) {
+  return useQuery({
+    queryKey: ["forecaster", id],
+    queryFn: () => get(`/forecasters/${id}`, profile),
+    refetchInterval: 30_000,
+    retry: (n, e) => n < 2 && !String(e).includes(" 404"),
   });
 }
 
@@ -60,6 +104,8 @@ export function isCallable(r: Room, now: number): boolean {
 export type Post = z.infer<typeof post>;
 export type Tick = z.infer<typeof tick>;
 export type RoomForecaster = z.infer<typeof roomForecaster>;
+export type RoomResult = z.infer<typeof roomResult>;
+export type ForecasterStats = z.infer<typeof forecasterStats>;
 
 export type CallBody = {
   authority: string;

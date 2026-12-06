@@ -7,6 +7,7 @@ import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar, type Tab } from "../../components/shell/ChannelBar";
 import { DateDivider } from "../../components/shell/MessageRow";
+import { WalletMark } from "../../components/shell/WalletMark";
 import { isCallable, type Post, type Room, useRoom, useStats } from "../../lib/api";
 import { untilText } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
@@ -156,9 +157,7 @@ function CallRow(props: { post: Post; outcome: number | null; onFocus: (on: bool
         {p.kind === "house" ? (
           <AgentMark name={p.name} size={38} />
         ) : (
-          <span className="flex size-9.5 items-center justify-center bg-persimmon-tint font-mono text-meta text-persimmon-deep">
-            {p.authority.slice(0, 2)}
-          </span>
+          <WalletMark id={p.authority} size={38} />
         )}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
