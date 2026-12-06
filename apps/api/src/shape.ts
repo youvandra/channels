@@ -30,7 +30,7 @@ export function roomStatus(r: Pick<RoomRow, "status" | "closeTs">, now: number):
 
 export function toRoom(
   r: RoomRow,
-  counts: { forecasters: number; posts: number },
+  counts: { forecasters: number; posts: number; agentsBps?: number | null },
   now: number,
   tradeLinks: boolean,
 ): Room {
@@ -53,6 +53,7 @@ export function toRoom(
     closeTs: r.closeTs,
     marketPriceBps: r.lastM,
     marketPriceTs: r.lastMTs,
+    agentsBps: counts.agentsBps ?? null,
     outcomeBps: r.outcomeBps,
     forecasters: counts.forecasters,
     posts: counts.posts,
