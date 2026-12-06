@@ -37,6 +37,8 @@
   --color-persimmon-tint: rgb(251 234 226);
 
   /* State. Online fills dots; yes-text is its AA text form. */
+  /* Chart: the market price line (ochre, audit 03), drawn against the Ink agents' line. */
+  --color-market: rgb(176 122 10);
   --color-online: rgb(46 158 98);
   --color-yes-text: rgb(38 131 81);
 

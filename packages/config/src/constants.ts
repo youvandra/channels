@@ -59,6 +59,14 @@ export const llm = {
   shares: { NewsHound: 240, CrossMarket: 150, ChainFlow: 120, Quant: 90 },
 } as const;
 
+/** Room page: when the gap badge counts, and when the price reads as paused. */
+export const roomPage = {
+  /** Below this many scored house posts the gap badge stays grey: "Unproven". */
+  gapProvenPosts: 30,
+  /** A price older than this reads "Paused" (the program refuses calls past maxStaleS). */
+  staleAfterS: 120,
+} as const;
+
 export const scoreboard = {
   pointsPerUnit: 100,
   minRoomsToRankUser: 20,

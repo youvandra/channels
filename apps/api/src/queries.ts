@@ -218,6 +218,7 @@ export async function stats(db: Db, now: number, relaySalt: string | null = null
     rooms_scored: number;
     rooms_open: number;
     posts: number;
+    house_posts_scored: number;
     ticks: number;
     control_mean: number | null;
   }>(sql`
@@ -229,6 +230,9 @@ export async function stats(db: Db, now: number, relaySalt: string | null = null
       (select count(distinct room)::int from forecaster_rooms where scored and room <> ${SMOKE}) as rooms_scored,
       (select count(*)::int from rooms where status = 'open' and close_ts > ${now} and address <> ${SMOKE}) as rooms_open,
       (select count(*)::int from posts where room <> ${SMOKE}) as posts,
+      (select count(*)::int from posts p join forecasters f on f.address = p.forecaster
+         join forecaster_rooms fr on fr.room = p.room and fr.forecaster = p.forecaster
+         where f.kind = 'house' and fr.scored and p.room <> ${SMOKE}) as house_posts_scored,
       (select count(*)::int from ticks where room <> ${SMOKE}) as ticks,
       (select avg(fr.s)::float8 from forecaster_rooms fr join rooms r on r.address = fr.room
          join forecasters f on f.address = fr.forecaster
@@ -240,6 +244,7 @@ export async function stats(db: Db, now: number, relaySalt: string | null = null
     roomsScored: row?.rooms_scored ?? 0,
     roomsOpen: row?.rooms_open ?? 0,
     posts: row?.posts ?? 0,
+    housePostsScored: row?.house_posts_scored ?? 0,
     ticks: row?.ticks ?? 0,
     controlMeanE8: row?.control_mean ?? null,
     programId: current.programs.noyna ?? null,

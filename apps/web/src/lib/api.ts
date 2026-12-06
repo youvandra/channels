@@ -57,3 +57,5 @@ export function isCallable(r: Room, now: number): boolean {
   return r.status === "open" && r.openTs <= now && r.lockTs > now;
 }
 export type Post = z.infer<typeof post>;
+export type Tick = z.infer<typeof tick>;
+export type RoomForecaster = z.infer<typeof roomForecaster>;

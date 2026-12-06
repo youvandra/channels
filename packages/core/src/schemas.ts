@@ -109,6 +109,8 @@ export const stats = z.object({
   roomsScored: z.number().int().nonnegative(),
   roomsOpen: z.number().int().nonnegative(),
   posts: z.number().int().nonnegative(),
+  /** House posts in forecaster-rooms already scored: the gap badge reads "Unproven" below 30. */
+  housePostsScored: z.number().int().nonnegative(),
   ticks: z.number().int().nonnegative(),
   controlMeanE8: z.number().nullable(),
   programId: address.nullable(),
