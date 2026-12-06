@@ -1,5 +1,6 @@
 // Reads from the Noyna API (docs/spec/api.md). Every body is parsed with the shared zod schema,
 // so the UI only ever sees the shapes the API promises.
+import { errorSentences } from "@app/core/errors";
 import { forecasterStats, post, room, roomForecaster, stats, tick } from "@app/core/schemas";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -59,3 +60,32 @@ export function isCallable(r: Room, now: number): boolean {
 export type Post = z.infer<typeof post>;
 export type Tick = z.infer<typeof tick>;
 export type RoomForecaster = z.infer<typeof roomForecaster>;
+
+export type CallBody = {
+  authority: string;
+  room: string;
+  pBps: number;
+  claim: string;
+  nonce: number;
+  expiry: number;
+  signature: string;
+};
+
+const callReply = z.union([
+  z.object({ signature: z.string() }),
+  z.object({ error: z.string(), code: z.string() }),
+]);
+
+/** POST /calls: the relayer's transaction signature, or the API's error sentence and code. */
+export async function postCall(
+  body: CallBody,
+): Promise<{ signature: string } | { error: string; code: string }> {
+  const res = await fetch("/api/calls", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  const parsed = callReply.safeParse(await res.json().catch(() => null));
+  if (parsed.success) return parsed.data;
+  return { error: errorSentences.Unknown, code: "Unknown" };
+}

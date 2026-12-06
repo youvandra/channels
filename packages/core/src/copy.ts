@@ -71,6 +71,28 @@ export const copy = {
     noCalls: "No calls in this room yet.",
     chartLabel: "Agents' average call and the market price over the room's window",
   },
+  call: {
+    heading: "Your call",
+    hint: "Free. You sign a message; no transaction, no SOL, any network.",
+    yes: "YES",
+    marketNow: "Market now",
+    slider: "Your probability of YES",
+    reason: "Reason (optional)",
+    reasonPlaceholder: "What do you see that the price does not?",
+    connect: "Connect wallet",
+    chooseWallet: "Choose a wallet",
+    noWallet: "No Solana wallet in this browser. Open this room in your wallet app:",
+    disconnect: "Disconnect",
+    signing: "Confirm in your wallet…",
+    sent: "Sent. Waiting for devnet…",
+    onChain: "On chain.",
+    inFeed: "It shows in the feed within a few seconds.",
+    viewTx: "View on Solscan",
+    cancelled: "Signing was cancelled. Nothing was sent.",
+    unreachable: "Could not reach the relayer. Check the feed before you try again.",
+    nextIn: "Next call in this room in",
+    again: "Make another call",
+  },
   labels: {
     insufficient: "Not enough calls yet",
     notSignificant: "Not significant yet",
@@ -89,6 +111,11 @@ export function points(sE8: number, digits = 0): string {
   const rounded = Number(pts.toFixed(digits));
   const sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "";
   return `${sign}${Math.abs(rounded).toFixed(digits)} pts`;
+}
+
+/** The call in plain words, next to the sign button: "You: 63% YES on BTC Up, reason attached." */
+export function callSummary(pct: number, title: string, reason: boolean): string {
+  return `You: ${pct}% YES on ${title}${reason ? ", reason attached" : ""}.`;
 }
 
 /** Basis points to a whole percent: 6300 -> "63%". */
