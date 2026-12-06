@@ -1,0 +1,71 @@
+{
+  "transaction": {
+    "signatures": [
+      "4ySv7JXdubaR4aN1799nnPJEwYqoUytsHbBvqqqagggVskWtr7AbGofLT7rK6wX85QH28QAXMApDcQrGNbydsDUh"
+    ],
+    "message": {
+      "header": {
+        "numRequiredSignatures": 1,
+        "numReadonlySignedAccounts": 0,
+        "numReadonlyUnsignedAccounts": 4
+      },
+      "accountKeys": [
+        "EZLduWH8Xc4SR5ZdVzVd8FkTvZWsfE45QDEZFfmvYzRC",
+        "FngWX8rzPaCbsmxemRxKvaugKfJuCvNQc2g4rniaP82V",
+        "HJZvjVF2PQHpCWZ4GYaUpKfiRCD1yfDCN1qhYB26MPr3",
+        "2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD",
+        "5pHsTmgt7CprLkKsveAqV81TBUpAKsYCAgyPFo2Nat8c",
+        "7CQqRyMZGEw8zRPPQ2XgPoETspVyhMq611U7N6Q5TzZ9",
+        "GbTvwAsHMoGnoZfg3nnZjhaJRvodDZWsMr8SnDQzYUSg"
+      ],
+      "recentBlockhash": "BTvgpz9bxC76BEwon3uEwDYdKLbp5UK1d7ncidzx8Vbp",
+      "instructions": [
+        {
+          "programIdIndex": 3,
+          "accounts": [4, 5, 1, 2, 0, 6, 3],
+          "data": "XC4SYgBbGhvbrFhZcwfnEd6wik18TTwvZj7Zf",
+          "stackHeight": 1
+        }
+      ]
+    }
+  },
+  "meta": {
+    "err": null,
+    "status": { "Ok": null },
+    "fee": 5000,
+    "preBalances": [199202050, 602550, 787950, 422300, 872925, 824000, 0],
+    "postBalances": [199197050, 602550, 787950, 422300, 872925, 824000, 0],
+    "innerInstructions": [
+      {
+        "index": 0,
+        "instructions": [
+          {
+            "programIdIndex": 3,
+            "accounts": [6],
+            "data": "LzsCNkpKhFUgqBwfHgEGPDSBvf8AwZNsGb8Yjkh3Q16BGJq6hF16fVowofkninxuB16cK2LTGoqrbVAfj3JfL9qk2PMMpof29z7usN4YeZxfKUv25DHwag89k1JkL9k2Ux41QG2Xn4sDjJGp82UyNfHzbm4vshnpz65PA9FBP7TfodAH5WLj6Cpnrn9Jsc56MjvWxYt5R4i8QPGgErPYbMhd7zGScUiLnv4qhLnPN6sFXWt5FqqoMajVx5RgmZeGHCSjy64m67mM4MTM",
+            "stackHeight": 2
+          }
+        ]
+      }
+    ],
+    "logMessages": [
+      "Program 2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD invoke [1]",
+      "Program log: Instruction: Post",
+      "Program 2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD invoke [2]",
+      "Program 2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD consumed 4926 of 180608 compute units",
+      "Program 2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD success",
+      "Program 2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD consumed 26035 of 200000 compute units",
+      "Program 2hS93vukvd93iA13Ve9VtL2Vd1JMQk7oaCy3Ki8pomnD success"
+    ],
+    "preTokenBalances": [],
+    "postTokenBalances": [],
+    "rewards": [],
+    "loadedAddresses": { "writable": [], "readonly": [] },
+    "computeUnitsConsumed": 26035,
+    "costUnits": 27781
+  },
+  "version": "legacy",
+  "slot": 529770372,
+  "transactionIndex": 12,
+  "blockTime": 1796480166
+}
