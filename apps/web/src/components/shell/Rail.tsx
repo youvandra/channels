@@ -12,7 +12,10 @@ const items: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = 
 
 export function Rail() {
   return (
-    <nav aria-label="Main" className="flex w-(--rail) shrink-0 flex-col items-center gap-3 pt-3.5 pb-3">
+    <nav
+      aria-label="Main"
+      className="flex w-(--rail) shrink-0 flex-col items-center gap-3 pt-3.5 pb-3 max-md:hidden"
+    >
       <NavLink
         to="/"
         aria-label="Noyna home"
@@ -34,6 +37,39 @@ export function Rail() {
               <span className={`text-micro font-medium ${isActive ? "text-ink" : "text-ink-soft"}`}>
                 {label}
               </span>
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * Phones (< 768 px) get the same three places as a bottom tab bar instead of the rail, which
+ * took 56 of 375 px. One navigation system per screen size (KONSEP §3.4), in thumb reach.
+ */
+export function TabBar() {
+  return (
+    <nav
+      aria-label="Main"
+      className="flex shrink-0 border-t border-line bg-paper pb-(--safe-bottom) md:hidden"
+    >
+      {items.map(({ to, label, icon: Icon, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className={({ isActive }) =>
+            `flex h-(--tabbar) flex-1 flex-col items-center justify-center gap-0.5 text-micro font-medium transition-colors duration-150 ${
+              isActive ? "text-ink" : "text-ink-soft"
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <Icon size={21} strokeWidth={isActive ? 2 : 1.5} aria-hidden />
+              {label}
             </>
           )}
         </NavLink>

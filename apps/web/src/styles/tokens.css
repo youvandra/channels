@@ -37,8 +37,13 @@
   --color-persimmon-tint: rgb(251 234 226);
 
   /* State. Online fills dots; yes-text is its AA text form. */
-  /* Chart: the market price line (ochre, audit 03), drawn against the Ink agents' line. */
+  /* Encoding (KONSEP §3.1): the market is ochre and only ochre. market fills lines and the
+     Notch; market-text is its AA text form (5.46:1 on Paper; market itself is 3.57:1);
+     market-tint backs market chips and the area under the market line. Calls are the Ink
+     family: agents Ink, people Ink Soft, you Persimmon. Persimmon otherwise means act or alert. */
   --color-market: rgb(176 122 10);
+  --color-market-text: rgb(138 94 6);
+  --color-market-tint: rgb(247 239 221);
   --color-online: rgb(46 158 98);
   --color-yes-text: rgb(38 131 81);
 
@@ -117,6 +122,10 @@
   --panel: 15.75rem; /* 252 */
   --bar-row: 3.375rem; /* 54 */
   --bar-tabs: 2.125rem; /* 34 */
+  --aside: 20rem; /* 320: the room's right panel (KONSEP §3.4) */
+  --tabbar: 3.5rem; /* 56: phone bottom tab bar, the same height as the rail is wide */
+  --safe-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  --sheet-max: 85dvh;
   color-scheme: light;
 }
 
@@ -145,6 +154,26 @@
   td,
   output {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Dialogs (Review call): the page under a modal does not scroll, and the dialog fades in over
+   150 ms with no travel (owner rule). Native <dialog> gives the top layer, Esc and inert. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog[open] {
+  animation: fade-in 150ms var(--ease-out);
+}
+
+dialog::backdrop {
+  background: rgb(40 30 20 / 0.16);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 
