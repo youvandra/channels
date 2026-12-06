@@ -94,6 +94,10 @@ export const venues = {
   worldEventTag: "e445a52e51cb9a1d",
   worldResolveEvent: "7e4928eeee5135f1",
   worldMetadataHost: "https://m.world.xyz",
+  // Phoenix perps (scope "Should"): the SOL market page and its public read API (CORS open; market
+  // view has mark price, funding and open interest, checked 6 Dec 2026). Same geofence as World.
+  phoenixApp: "https://www.phoenix.trade",
+  phoenixApi: "https://perp-api.phoenix.trade",
   kalshiApi: "https://api.elections.kalshi.com/trade-api/v2",
   kalshiSeries: ["KXNFLSPREAD", "KXNFLTOTAL", "KXNBASPREAD", "KXNBATOTAL", "KXNHLSPREAD", "KXNHLTOTAL"],
   kalshiMaxSpreadBps: 1000,
