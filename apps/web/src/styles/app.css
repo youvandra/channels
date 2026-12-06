@@ -1,12 +1,9 @@
+@import "@fontsource-variable/host-grotesk";
+@import "@fontsource/fragment-mono/400.css";
 @import "./tokens.css";
 
 body {
-  background: var(--color-canvas);
+  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
-
-.figure {
-  font-variant-numeric: tabular-nums;
 }

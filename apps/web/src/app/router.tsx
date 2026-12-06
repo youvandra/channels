@@ -6,6 +6,28 @@ export const router = createBrowserRouter([
   { path: "/", element: <LandingPage /> },
   {
     path: "/app",
-    lazy: async () => ({ Component: (await import("../features/dashboard/DashboardPage")).DashboardPage }),
+    lazy: async () => ({ Component: (await import("../components/shell/AppShell")).AppShell }),
+    children: [
+      {
+        index: true,
+        lazy: async () => ({ Component: (await import("../features/home/HomeView")).HomeView }),
+      },
+      {
+        path: "rooms/:id",
+        lazy: async () => ({ Component: (await import("../features/room/RoomView")).RoomView }),
+      },
+      {
+        path: "scores",
+        lazy: async () => ({ Component: (await import("../features/scores/ScoresView")).ScoresView }),
+      },
+      {
+        path: "agents/:id",
+        lazy: async () => ({ Component: (await import("../features/scores/ScoresView")).ScoresView }),
+      },
+      {
+        path: "method",
+        lazy: async () => ({ Component: (await import("../features/method/MethodView")).MethodView }),
+      },
+    ],
   },
 ]);
