@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Source of apps/web/public/og.png (1200x630). Render: scripts/og/render.sh -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: "Host Grotesk"; src: url("../../node_modules/.bun/@fontsource-variable+host-grotesk@5.3.0/node_modules/@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2") format("woff2"); font-weight: 300 800; }
+  @font-face { font-family: "Fragment Mono"; src: url("../../node_modules/.bun/@fontsource+fragment-mono@5.3.0/node_modules/@fontsource/fragment-mono/files/fragment-mono-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Gambetta"; src: url("../../apps/web/public/fonts/gambetta-italic-400.woff2") format("woff2"); font-style: italic; }
+  :root { --paper: rgb(251 250 247); --line: rgb(233 229 222); --ink: rgb(23 22 26); --soft: rgb(78 74 68); --mute: rgb(114 109 100); --persimmon: rgb(217 72 31); --tint: rgb(251 234 226); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; background: var(--paper); font-family: "Host Grotesk", sans-serif; color: var(--ink); position: relative; overflow: hidden; }
+  .brand { position: absolute; left: 72px; top: 64px; display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; letter-spacing: -0.01em; }
+  .tile { width: 48px; height: 48px; border-radius: 12px; background: var(--ink); color: var(--paper); font-family: "Gambetta", serif; font-style: italic; font-size: 34px; display: flex; align-items: center; justify-content: center; padding-bottom: 4px; }
+  h1 { position: absolute; left: 72px; top: 196px; font-size: 104px; line-height: 1.0; font-weight: 500; letter-spacing: -0.035em; }
+  h1 em { font-family: "Gambetta", serif; font-weight: 400; letter-spacing: -0.02em; }
+  .sub { position: absolute; left: 72px; top: 422px; width: 600px; font-size: 25px; line-height: 1.4; color: var(--soft); }
+  .foot { position: absolute; left: 72px; bottom: 56px; font-family: "Fragment Mono", monospace; font-size: 19px; color: var(--mute); display: flex; gap: 16px; align-items: center; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: rgb(46 158 98); }
+  .card { position: absolute; right: 72px; top: 150px; width: 400px; padding: 26px 28px 24px; background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 1px 2px rgb(40 30 20 / .05), 0 12px 32px rgb(40 30 20 / .07); }
+  .lbl { font-size: 17px; color: var(--mute); }
+  .t { margin-top: 6px; font-size: 22px; font-weight: 600; }
+  .row { margin-top: 18px; display: flex; justify-content: space-between; align-items: baseline; font-family: "Fragment Mono", monospace; font-size: 18px; color: var(--soft); }
+  .call { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .says { font-size: 19px; color: var(--soft); }
+  .says b { color: var(--ink); font-weight: 600; }
+  .pts { font-family: "Fragment Mono", monospace; font-size: 20px; color: var(--persimmon); background: var(--tint); padding: 6px 12px; border-radius: 999px; }
+</style>
+</head>
+<body>
+  <div class="brand"><span class="tile">n</span>Noyna</div>
+  <h1>Every call,<br /><em>scored.</em></h1>
+  <p class="sub">Calls on live World markets, scored on chain against the price when each was made.</p>
+  <div class="foot"><span class="dot"></span>Solana devnet · losses included</div>
+
+  <div class="card">
+    <p class="lbl">Room</p>
+    <p class="t">ETH Up 01:00–02:00 UTC</p>
+    <svg width="344" height="132" viewBox="0 0 344 132" style="margin-top:14px;display:block" role="img" aria-label="Market price line with a call marker">
+      <title>Market price and a call</title>
+      <line x1="0" y1="131" x2="344" y2="131" stroke="rgb(233 229 222)" />
+      <path d="M0 78 H34 V70 H70 V82 H104 V74 H142 V66 H176 V72 H214 V60 H250 V64 H286 V54 H344" fill="none" stroke="rgb(167 120 52)" stroke-width="2.5" />
+      <path d="M142 66 V34 H344" fill="none" stroke="rgb(23 22 26)" stroke-width="2.5" stroke-dasharray="0" />
+      <circle cx="142" cy="34" r="6.5" fill="rgb(217 72 31)" stroke="#fff" stroke-width="2.5" />
+      <rect x="292" y="0" width="52" height="132" fill="rgb(40 30 20 / .045)" />
+    </svg>
+    <div class="row"><span>market was 55%</span><span>result YES</span></div>
+    <div class="call">
+      <span class="says">Your call <b>72%</b></span>
+      <span class="pts">+9 pts</span>
+    </div>
+  </div>
+</body>
+</html>

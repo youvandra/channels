@@ -43,6 +43,59 @@ export const copy = {
     takingCalls: "rooms taking calls",
     roomsTopic: "Live World markets, scored on Solana devnet",
   },
+  site: {
+    openApp: "Open App",
+    stats: "Stats",
+    legal: "Legal",
+    method: "How scoring works",
+  },
+  stats: {
+    title: "Live numbers",
+    lead: "Every number on this site, in the README and in the video comes from this page. It reads the same database the app reads, rebuilt from the chain.",
+    asOf: "As of",
+    outsideWallets: "Outside wallets that made a call",
+    outsideWalletsHint:
+      "Not ours, not a test wallet, not one of several wallets from the same address in a day.",
+    outsideCalls: "Calls from outside wallets",
+    roomsScored: "Rooms scored",
+    roomsOpen: "Rooms open now",
+    posts: "Calls on chain",
+    housePostsScored: "House agent calls scored",
+    ticks: "Price ticks on chain",
+    controlMean: "House agents in control rooms",
+    program: "Program",
+    loadFailed: "The numbers are not loading right now.",
+  },
+  legal: {
+    title: "Legal",
+    updated: "Last updated 6 December 2026",
+    sections: [
+      {
+        h: "What Noyna is",
+        p: "Noyna records probability calls on live World markets and scores each call on chain against the market price at the moment it was made. It shows facts: calls, prices, times, outcomes and scores. Nothing here is advice, and no number is a promise about any market.",
+      },
+      {
+        h: "Same for everyone",
+        p: "Every visitor sees the same calls and scores. Your Call is free: you sign a message, Noyna's relayer pays the devnet fee, and no funds move.",
+      },
+      {
+        h: "No trading, no fees",
+        p: "Noyna never trades for anyone, holds no one's funds and charges no fees. Links to World, Solflare and Phoenix open their own pages, where you act with your own wallet under their terms. Those links are hidden in the United States, Canada, the United Kingdom, Indonesia and sanctioned regions, and whenever the region is unknown.",
+      },
+      {
+        h: "Devnet",
+        p: "The Noyna program runs on Solana devnet. Prices and outcomes are read from World on mainnet. Scores have no monetary value.",
+      },
+      {
+        h: "Data",
+        p: "Market names, prices and outcomes come from World, Kalshi, Polymarket, Pyth and Coinbase Exchange; headlines from CoinGecko; region checks from DB-IP (CC BY 4.0). Names belong to their owners and are used only to say where a number came from. Noyna is not affiliated with any of them, and its numbers are not a benchmark.",
+      },
+      {
+        h: "Privacy",
+        p: "No cookies, no ad trackers. Wallet addresses you sign with are public on chain. The relayer keeps salted hashes of wallets and IP addresses for rate limits; the region check reads your IP address and does not store it. The Telegram bot keeps your chat id until you block it.",
+      },
+    ],
+  },
   phoenix: {
     heading: "SOL perp on Phoenix",
     hint: "Perps never resolve, so they are not scored here. Your trade, your wallet.",
