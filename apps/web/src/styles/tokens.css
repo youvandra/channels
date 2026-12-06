@@ -61,6 +61,9 @@
   --font-serif: "Gambetta", ui-serif, Georgia, serif;
   --font-mono: "Fragment Mono", ui-monospace, "SFMono-Regular", monospace;
 
+  --text-hero: 4.75rem; /* 76, landing headline from 640px */
+  --text-hero--line-height: 1;
+  --text-hero--letter-spacing: -0.035em;
   --text-display: 2.75rem; /* 44 */
   --text-display--line-height: 1.02;
   --text-display--letter-spacing: -0.035em;
