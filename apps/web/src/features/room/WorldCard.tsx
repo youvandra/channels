@@ -1,12 +1,11 @@
-import { copy, percent, points } from "@app/core/copy";
+import { copy, points } from "@app/core/copy";
 import { shortId } from "@app/core/format";
 import { AgentMark } from "../../components/shell/AgentMark";
+import { Value } from "../../components/ui/Value";
 import type { Room, RoomForecaster } from "../../lib/api";
-import { untilText } from "../../lib/time";
+import { clock, untilText } from "../../lib/time";
 import { PhoenixCard } from "./PhoenixCard";
 import { TradeLinks } from "./TradeLinks";
-
-const hhmm = (ts: number) => `${new Date(ts * 1000).toISOString().slice(11, 16)} UTC`;
 
 // The World market behind the room (names only until World's terms are checked), its times and
 // price source, then the agents enrolled here with their current call or score.
@@ -28,11 +27,11 @@ export function WorldCard(props: { room: Room; forecasters: RoomForecaster[]; no
         </div>
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-small">
           <dt className="text-mute-text">{copy.room.opens}</dt>
-          <dd className="text-right font-mono text-meta text-ink">{hhmm(r.openTs)}</dd>
+          <dd className="text-right font-mono text-meta text-ink">{clock(r.openTs)}</dd>
           <dt className="text-mute-text">{copy.room.locks}</dt>
-          <dd className="text-right font-mono text-meta text-ink">{hhmm(r.lockTs)}</dd>
+          <dd className="text-right font-mono text-meta text-ink">{clock(r.lockTs)}</dd>
           <dt className="text-mute-text">{copy.room.closes}</dt>
-          <dd className="text-right font-mono text-meta text-ink">{hhmm(r.closeTs)}</dd>
+          <dd className="text-right font-mono text-meta text-ink">{clock(r.closeTs)}</dd>
           <dt className="text-mute-text">{copy.room.source}</dt>
           <dd className="text-right text-meta text-ink">
             {r.priceSource === "kalshi" ? copy.room.sourceKalshi : copy.room.sourcePyth}
@@ -70,13 +69,15 @@ export function WorldCard(props: { room: Room; forecasters: RoomForecaster[]; no
               {f.kind === "house" ? <AgentMark name={f.name} size={20} /> : null}
               <span className="min-w-0 flex-1 truncate text-ink">{f.name ?? shortId(f.forecaster)}</span>
               <span className="font-mono text-meta text-mute-text">
-                {f.postCount === 0
-                  ? copy.room.noCall
-                  : f.sE8 !== null && !pending
-                    ? points(f.sE8)
-                    : f.qBps !== null
-                      ? percent(f.qBps)
-                      : copy.room.noCall}
+                {f.postCount === 0 ? (
+                  copy.room.noCall
+                ) : f.sE8 !== null && !pending ? (
+                  points(f.sE8)
+                ) : f.qBps !== null ? (
+                  <Value kind="call" bps={f.qBps} voice={f.kind === "house" ? "agent" : "person"} />
+                ) : (
+                  copy.room.noCall
+                )}
               </span>
             </li>
           ))}

@@ -67,12 +67,13 @@ export function agoText(seconds: number): string {
 
 /**
  * The chart's time axis spaces points by index, not by time, so every series is sampled on one
- * grid with a fixed step: then equal widths are equal minutes, and the hours still to come in an
- * open room take their real share of the width.
+ * grid with a fixed step: then equal widths are equal time, and the time still to come in an
+ * open room takes its real share of the width. 15 s keeps the market's real shape (ticks come
+ * about every 60 s) without the one-minute staircase.
  */
-export const GRID_S = 60;
+const GRID_S = 15;
 
-/** The grid slot that holds `ts`. */
+/** The grid slot that holds `ts` (floor: a value never shows before it happened). */
 export function slotOf(ts: number, from: number): number {
   return from + Math.floor((ts - from) / GRID_S) * GRID_S;
 }
@@ -85,18 +86,89 @@ export function grid(from: number, to: number): number[] {
 }
 
 /**
- * Each slot's value: the last point at or before the slot's end, in percent. Null before the
- * first point and after `until` (time that has not happened yet).
+ * The market on the grid, in percent: a straight line between real ticks (a price moves between
+ * them, it does not jump), the last price held until `until`, null before the first tick and in
+ * the future. Each tick sits exactly on its own value, so "market was X" in the feed is the line.
  */
-export function sample(points: Point[], slots: number[], until: number): (number | null)[] {
+export function sampleMarket(points: Point[], slots: number[], until: number): (number | null)[] {
   const sorted = [...points].sort((a, b) => a.ts - b.ts);
+  let i = 0;
+  return slots.map((t) => {
+    if (t > until) return null;
+    while (i < sorted.length - 1 && (sorted[i + 1]?.ts ?? 0) <= t) i++;
+    const a = sorted[i];
+    if (!a || a.ts > t) return null;
+    const b = sorted[i + 1];
+    if (!b || b.ts > until) return a.bps / 100;
+    return (a.bps + ((b.bps - a.bps) * (t - a.ts)) / (b.ts - a.ts)) / 100;
+  });
+}
+
+/**
+ * A step series on the grid (the agents' average): each slot holds the last point in or before
+ * that slot, so the step and the call's mark land on the same slot. Null before the first point
+ * and after `until`.
+ */
+export function sampleSteps(points: Point[], slots: number[], until: number): (number | null)[] {
+  const sorted = [...points].sort((a, b) => a.ts - b.ts);
+  const from = slots[0] ?? 0;
   let i = 0;
   let last: number | null = null;
   return slots.map((t) => {
-    while (i < sorted.length && (sorted[i]?.ts ?? Number.POSITIVE_INFINITY) < t + GRID_S) {
+    while (i < sorted.length && slotOf(sorted[i]?.ts ?? 0, from) <= t) {
       last = (sorted[i]?.bps ?? 0) / 100;
       i++;
     }
     return t > until ? null : last;
   });
+}
+
+/**
+ * The y range to show, in percent: every value in view plus 10 % padding, never narrower than
+ * `minSpan` points (so noise does not look like a move) and never outside 0-100.
+ */
+export function fitRange(values: number[], minSpan = 20): { min: number; max: number } {
+  if (!values.length) return { min: 0, max: 100 };
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const span = Math.min(100, Math.max(minSpan, (hi - lo) * 1.2));
+  const mid = (lo + hi) / 2;
+  let min = mid - span / 2;
+  let max = mid + span / 2;
+  if (min < 0) [min, max] = [0, span];
+  if (max > 100) [min, max] = [100 - span, 100];
+  return { min, max };
+}
+
+export type Range = { id: string; label: string; seconds: number | null };
+
+/**
+ * Range buttons for a room of `windowS` seconds: hourly rooms zoom to minutes, long rooms to
+ * hours; "Window" (null) is the whole room. Rooms differ 9x in length, so one fixed view cannot
+ * serve both.
+ */
+export function ranges(windowS: number): Range[] {
+  const short = windowS <= 2 * 3600;
+  const a = short ? 15 * 60 : 3600;
+  const b = short ? 30 * 60 : 4 * 3600;
+  return [
+    { id: short ? "15m" : "1h", label: short ? "15m" : "1h", seconds: a },
+    { id: short ? "30m" : "4h", label: short ? "30m" : "4h", seconds: b },
+    { id: "window", label: "Window", seconds: null },
+  ];
+}
+
+/**
+ * The visible time span for a range: the whole room for "Window"; otherwise the last `seconds`
+ * up to now plus a little room on the right, clamped to the room.
+ */
+export function visibleSpan(
+  range: Range,
+  room: { openTs: number; closeTs: number },
+  from: number,
+  now: number,
+): { from: number; to: number } {
+  if (range.seconds === null || now >= room.closeTs) return { from, to: room.closeTs };
+  const to = Math.min(room.closeTs, now + Math.round(range.seconds * 0.1));
+  return { from: Math.max(from, to - range.seconds), to };
 }

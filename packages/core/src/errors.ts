@@ -39,8 +39,9 @@ export const errorSentences = {
   RateLimited: "Too many calls from this wallet today. Try again tomorrow.",
   IpLimited: "Too many calls from this network today. Try again tomorrow.",
   RoomUnknown: "We do not know that room.",
-  RelayerBusy: "The network is busy. Your call was not sent; try again in a minute.",
+  RelayerBusy: "Network busy. Nothing was sent. Try again in a minute.",
   Unknown: "Something went wrong. Nothing was sent.",
+  Unreachable: "Could not reach the relayer. Check the feed first.",
 } as const satisfies Record<string, string>;
 
 export type ErrorName = keyof typeof errorSentences;

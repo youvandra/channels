@@ -4,9 +4,11 @@
   "type": "module",
   "exports": {
     "./copy": "./src/copy.ts",
+    "./encoding": "./src/encoding.ts",
     "./errors": "./src/errors.ts",
     "./format": "./src/format.ts",
     "./schemas": "./src/schemas.ts",
+    "./score": "./src/score.ts",
     "./significance": "./src/significance.ts"
   },
   "dependencies": {

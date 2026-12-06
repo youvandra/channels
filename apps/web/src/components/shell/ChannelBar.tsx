@@ -14,6 +14,8 @@ export function ChannelBar(props: {
   tabs?: Tab[];
   active?: string;
   onTab?: (id: string) => void;
+  /** Where the tabs show, e.g. "lg:hidden" when a wider layout shows everything at once. */
+  tabsClassName?: string;
 }) {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-bar backdrop-blur-(--blur-bar)">
@@ -32,7 +34,10 @@ export function ChannelBar(props: {
         {props.right}
       </div>
       {props.tabs ? (
-        <div role="tablist" className="flex h-(--bar-tabs) items-end gap-5 px-6 max-lg:px-3">
+        <div
+          role="tablist"
+          className={`flex h-(--bar-tabs) items-end gap-5 px-6 max-lg:px-3 ${props.tabsClassName ?? ""}`}
+        >
           {props.tabs.map(({ id, label, icon: Icon }) => {
             const on = id === props.active;
             return (

@@ -125,9 +125,11 @@ const callReply = z.union([
 /** POST /calls: the relayer's transaction signature, or the API's error sentence and code. */
 export async function postCall(
   body: CallBody,
+  signal?: AbortSignal,
 ): Promise<{ signature: string } | { error: string; code: string }> {
   const res = await fetch("/api/calls", {
     method: "POST",
+    signal,
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(body),
   });
