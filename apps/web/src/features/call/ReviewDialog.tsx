@@ -72,7 +72,11 @@ export function ReviewDialog(props: {
         e.preventDefault();
         c.send({ t: "close" });
       }}
-      onClose={() => trigger.current?.focus()}
+      onClose={() => {
+        // Back to the button that opened it; if the lock replaced the form, to the dock.
+        const back = trigger.current?.isConnected ? trigger.current : document.getElementById("your-call");
+        back?.focus();
+      }}
       className="m-auto w-full max-w-md rounded-card border border-line bg-white p-0 text-ink shadow-dock max-sm:mb-0 max-sm:max-h-(--sheet-max) max-sm:max-w-none max-sm:rounded-b-none"
     >
       <div className="flex items-center justify-between border-b border-line px-5 py-3 max-sm:px-4">

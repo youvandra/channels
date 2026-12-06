@@ -75,6 +75,8 @@ function Loaded({ room: r, data }: { room: Room; data: Data }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "]" || e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+      // A modal is open: the page behind it is inert, its layout stays put.
+      if (document.querySelector("dialog[open]")) return;
       setLayout({ aside: !aside });
     };
     window.addEventListener("keydown", onKey);

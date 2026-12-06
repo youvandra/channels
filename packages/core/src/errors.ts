@@ -41,7 +41,6 @@ export const errorSentences = {
   RoomUnknown: "We do not know that room.",
   RelayerBusy: "Network busy. Nothing was sent. Try again in a minute.",
   Unknown: "Something went wrong. Nothing was sent.",
-  Unreachable: "Could not reach the relayer. Check the feed first.",
 } as const satisfies Record<string, string>;
 
 export type ErrorName = keyof typeof errorSentences;

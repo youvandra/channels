@@ -38,7 +38,10 @@ export function useCallFlow(room: Room, posts: Post[], now: number) {
     pct: Math.round(clampCall(room.marketPriceBps) / 100),
     claim: "",
   }));
+  // sentAt: when the relayer got the call (for the chain check). postedAt: when it landed (for
+  // the cooldown). A send that failed must not lock the dock for 10 minutes.
   const [sentAt, setSentAt] = useState<number | null>(null);
+  const [postedAt, setPostedAt] = useState<number | null>(null);
   const step = useRef(flow.step);
   step.current = flow.step;
   const qc = useQueryClient();
@@ -58,7 +61,7 @@ export function useCallFlow(room: Room, posts: Post[], now: number) {
   }, [wallets, account]);
 
   const me = account?.address ?? null;
-  const lastTs = Math.max(sentAt ?? 0, ...posts.filter((p) => me && p.authority === me).map((p) => p.ts));
+  const lastTs = Math.max(postedAt ?? 0, ...posts.filter((p) => me && p.authority === me).map((p) => p.ts));
   const nextAt = lastTs ? lastTs + protocol.minIntervalS : 0;
   const bytes = claimBytes(draft.claim);
   const tooLong = bytes > protocol.claimMaxBytes;
@@ -119,10 +122,12 @@ export function useCallFlow(room: Room, posts: Post[], now: number) {
       );
       if ("signature" in reply) {
         send({ t: "sent", tx: reply.signature });
+        setPostedAt(nowS);
         setDraft((d) => ({ ...d, claim: "" }));
         void qc.invalidateQueries({ queryKey: ["room", room.address] });
       } else send({ t: "failed", code: reply.code });
     } catch {
+      // Timeout, network error or a reply we cannot read: the call may be on chain already.
       send({ t: "noAnswer", now: Math.floor(Date.now() / 1000) });
     } finally {
       clearTimeout(timer);

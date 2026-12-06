@@ -138,6 +138,8 @@ export const copy = {
     agentCall: "Agent call",
     personCall: "Person",
     yourCall: "You",
+    closerShort: "Closer than market",
+    furtherShort: "Further than market",
     vs: "vs",
     details: "Details",
     showPanel: "Show panel",

@@ -32,7 +32,7 @@ import { readPalette } from "./palette";
 import { type CallMark, CallsLayer, StagesLayer } from "./primitives";
 
 // Room chart, "Against the Tape" (KONSEP §4). The market is the tape: one continuous ochre line
-// with a faint area, drawn between real ticks. The agents' average is an Ink step line (it only
+// with a faint area, held flat between real ticks exactly as scoring holds it. The agents' average is an Ink step line (it only
 // moves when an agent calls). Every call is a mark at its own value in its caller's shape.
 // The chart is created once per room and its data is updated in place, so hover and the pinned
 // call survive every tick (it used to be destroyed and rebuilt each minute).
@@ -134,7 +134,8 @@ export function RoomChart(props: {
       topColor: p.alpha(p.market, 0.1),
       bottomColor: p.alpha(p.market, 0.01),
       lineWidth: 2,
-      lineType: LineType.Simple,
+      // Flat between ticks, as scoring holds the price (docs/spec/scoring.md).
+      lineType: LineType.WithSteps,
       priceLineVisible: false,
       crosshairMarkerRadius: 3,
       crosshairMarkerBorderColor: p.white,
@@ -239,7 +240,7 @@ export function RoomChart(props: {
         role="img"
         aria-label={copy.room.chartLabel}
       />
-      <Legend />
+      <Legend resolved={r.status === "resolved"} />
     </section>
   );
 }
@@ -260,7 +261,7 @@ function Glyph({ d, fill }: { d: string; fill?: boolean }) {
 }
 
 /** The key for call marks; the two lines are keyed by the numbers in the header. */
-function Legend() {
+function Legend({ resolved }: { resolved: boolean }) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 text-meta text-mute-text">
       <span className="flex items-center gap-1.5 text-ink">
@@ -275,6 +276,18 @@ function Legend() {
         <Glyph d={ringPath} fill />
         <span className="text-mute-text">{copy.room.yourCall}</span>
       </span>
+      {resolved ? (
+        <>
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-1.5 rounded-pill bg-yes-text" />
+            {copy.room.closerShort}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-1.5 rounded-pill bg-mute-text" />
+            {copy.room.furtherShort}
+          </span>
+        </>
+      ) : null}
     </p>
   );
 }

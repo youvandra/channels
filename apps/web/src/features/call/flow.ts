@@ -45,7 +45,7 @@ export const walletBusy = (s: Step) => s.k === "signing";
 /** Steps that run on with the dialog closed; the result lands in the dock. */
 export const sending = (s: Step) => s.k === "submitting" || s.k === "checking";
 
-const RETRY = new Set(["RelayerBusy", "Paused", "StalePrice", "Unknown", "Unreachable"]);
+const RETRY = new Set(["RelayerBusy", "Paused", "StalePrice", "Unknown"]);
 
 /** The relayer's error code, as the step it leads to. */
 export function stepForCode(code: string): Step {

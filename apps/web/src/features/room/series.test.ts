@@ -83,15 +83,15 @@ describe("chart grid", () => {
     expect(slotOf(1029, 1000)).toBe(1015);
   });
 
-  it("draws the market straight between real ticks, without looking ahead", () => {
+  it("holds the market flat between ticks, as scoring does, without looking ahead", () => {
     const slots = grid(1000, 1090);
     const pts = [
       { ts: 1015, bps: 4000 },
       { ts: 1045, bps: 7000 },
     ];
-    // Nothing before the first tick; on a tick, exactly its value; between ticks, the line.
-    expect(sampleMarket(pts, slots, 1060)).toEqual([null, 40, 55, 70, 70, null, null]);
-    // A tick after `until` has not happened yet: hold the last price instead of bending to it.
+    // Nothing before the first tick; on a tick, exactly its value; between ticks, the last one.
+    expect(sampleMarket(pts, slots, 1060)).toEqual([null, 40, 40, 70, 70, null, null]);
+    // A tick after `until` has not happened yet.
     expect(sampleMarket(pts, slots, 1030)).toEqual([null, 40, 40, null, null, null, null]);
   });
 

@@ -151,10 +151,13 @@ export class CallsLayer extends Layer {
                 }
                 c.stroke(path);
                 c.restore();
+                // The verdict as a small dot at the mark's shoulder: green closer, grey further.
+                // Not a ✓/✕ glyph, since ✕ is CrossMarket's own mark.
                 if (m.verdict && m.verdict !== "same") {
-                  c.font = `600 11px ${getComputedStyle(document.documentElement).getPropertyValue("--font-sans")}`;
                   c.fillStyle = m.verdict === "closer" ? p.yesText : p.muteText;
-                  c.fillText(m.verdict === "closer" ? "✓" : "✕", x + 7, y - 6);
+                  c.beginPath();
+                  c.arc(x + s * 0.62, y - s * 0.62, 2.5, 0, Math.PI * 2);
+                  c.fill();
                 }
               }
             });

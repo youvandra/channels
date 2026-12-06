@@ -86,21 +86,19 @@ export function grid(from: number, to: number): number[] {
 }
 
 /**
- * The market on the grid, in percent: a straight line between real ticks (a price moves between
- * them, it does not jump), the last price held until `until`, null before the first tick and in
- * the future. Each tick sits exactly on its own value, so "market was X" in the feed is the line.
+ * The market on the grid, in percent: each slot holds the latest tick at or before it, exactly
+ * as scoring holds the price flat between ticks (docs/spec/scoring.md). So the line at any
+ * second is the price a call made then was scored against, and its notch sits on the line.
+ * Null before the first tick and after `until` (the future).
  */
 export function sampleMarket(points: Point[], slots: number[], until: number): (number | null)[] {
   const sorted = [...points].sort((a, b) => a.ts - b.ts);
-  let i = 0;
+  let i = -1;
   return slots.map((t) => {
     if (t > until) return null;
-    while (i < sorted.length - 1 && (sorted[i + 1]?.ts ?? 0) <= t) i++;
+    while (i < sorted.length - 1 && (sorted[i + 1]?.ts ?? Number.POSITIVE_INFINITY) <= t) i++;
     const a = sorted[i];
-    if (!a || a.ts > t) return null;
-    const b = sorted[i + 1];
-    if (!b || b.ts > until) return a.bps / 100;
-    return (a.bps + ((b.bps - a.bps) * (t - a.ts)) / (b.ts - a.ts)) / 100;
+    return a ? a.bps / 100 : null;
   });
 }
 

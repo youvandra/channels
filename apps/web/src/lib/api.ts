@@ -1,6 +1,5 @@
 // Reads from the Noyna API (docs/spec/api.md). Every body is parsed with the shared zod schema,
 // so the UI only ever sees the shapes the API promises.
-import { errorSentences } from "@app/core/errors";
 import { forecasterStats, post, room, roomForecaster, roomResult, stats, tick } from "@app/core/schemas";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -122,7 +121,7 @@ const callReply = z.union([
   z.object({ error: z.string(), code: z.string() }),
 ]);
 
-/** POST /calls: the relayer's transaction signature, or the API's error sentence and code. */
+/** POST /calls: the relayer's transaction signature, or the API's error sentence and code. Throws on a reply it cannot read. */
 export async function postCall(
   body: CallBody,
   signal?: AbortSignal,
@@ -135,5 +134,6 @@ export async function postCall(
   });
   const parsed = callReply.safeParse(await res.json().catch(() => null));
   if (parsed.success) return parsed.data;
-  return { error: errorSentences.Unknown, code: "Unknown" };
+  // A proxy error page or a cut-off body says nothing about the call: the caller checks the chain.
+  throw new Error(`Unreadable relayer reply (HTTP ${res.status})`);
 }

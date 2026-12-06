@@ -2,7 +2,7 @@ import { protocol } from "@app/config/constants";
 import { copy } from "@app/core/copy";
 import { CALL_MAX_BPS, CALL_MIN_BPS } from "@app/core/score";
 import { ArrowUpRight, Check, LoaderCircle, Lock } from "lucide-react";
-import { useId, useRef } from "react";
+import { type RefObject, useId, useRef } from "react";
 import { Notch } from "../../components/ui/Notch";
 import { Value } from "../../components/ui/Value";
 import type { Room } from "../../lib/api";
@@ -17,26 +17,48 @@ import type { CallFlow } from "./useCallFlow";
 const MIN = CALL_MIN_BPS / 100;
 const MAX = CALL_MAX_BPS / 100;
 
+const shell = "sticky bottom-0 z-10 rounded-card border border-line bg-white shadow-dock";
+
 export function CallDock(props: { room: Room; now: number; c: CallFlow }) {
   const { room: r, now, c } = props;
-  const ids = { slider: useId(), reason: useId() };
   const trigger = useRef<HTMLButtonElement>(null);
-  const shell = "sticky bottom-0 z-10 rounded-card border border-line bg-white shadow-dock";
+  // The dialog keeps one place in the tree, so the lock passing while it is open does not
+  // tear it down; the dock beside it changes from the form to its quiet line.
+  const quiet = now < r.openTs || now >= r.lockTs;
+  return (
+    <>
+      {quiet ? (
+        <QuietDock room={r} now={now} c={c} />
+      ) : (
+        <ActiveDock room={r} now={now} c={c} trigger={trigger} />
+      )}
+      <ReviewDialog room={r} now={now} c={c} trigger={trigger} />
+    </>
+  );
+}
 
-  // Before the open and after the lock the dock says why it is quiet, and nothing else.
-  if (now < r.openTs || now >= r.lockTs) {
-    return (
-      <section aria-label={copy.call.heading} className={`${shell} px-4 py-3`}>
-        <p className="flex items-center gap-2 text-small text-ink-soft">
-          <Lock size={15} strokeWidth={1.8} aria-hidden />
-          {now < r.openTs ? `${copy.call.opensIn} ${untilText(r.openTs, now)}` : copy.call.closedDock}
-        </p>
-        <DockStatus c={c} />
-        <ReviewDialog room={r} now={now} c={c} trigger={trigger} />
-      </section>
-    );
-  }
+/** Before the open and after the lock the dock says why it is quiet, and nothing else. */
+function QuietDock(props: { room: Room; now: number; c: CallFlow }) {
+  const { room: r, now, c } = props;
+  return (
+    <section id="your-call" tabIndex={-1} aria-label={copy.call.heading} className={`${shell} px-4 py-3`}>
+      <p className="flex items-center gap-2 text-small text-ink-soft">
+        <Lock size={15} strokeWidth={1.8} aria-hidden />
+        {now < r.openTs ? `${copy.call.opensIn} ${untilText(r.openTs, now)}` : copy.call.closedDock}
+      </p>
+      <DockStatus c={c} />
+    </section>
+  );
+}
 
+function ActiveDock(props: {
+  room: Room;
+  now: number;
+  c: CallFlow;
+  trigger: RefObject<HTMLButtonElement | null>;
+}) {
+  const { room: r, now, c, trigger } = props;
+  const ids = { slider: useId(), reason: useId() };
   const { pct, claim } = c.draft;
   const busy = sending(c.flow.step);
   const blocked = busy || c.tooLong || c.waiting;
@@ -45,6 +67,7 @@ export function CallDock(props: { room: Room; now: number; c: CallFlow }) {
   return (
     <section
       id="your-call"
+      tabIndex={-1}
       aria-labelledby={`${ids.slider}-h`}
       className={`${shell} px-4 pt-3 pb-3 max-sm:px-3`}
     >
@@ -115,7 +138,6 @@ export function CallDock(props: { room: Room; now: number; c: CallFlow }) {
       </div>
 
       <DockStatus c={c} />
-      <ReviewDialog room={r} now={now} c={c} trigger={trigger} />
     </section>
   );
 }
