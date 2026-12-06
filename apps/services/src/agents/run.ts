@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { llm as llmCfg } from "@app/config/constants";
+import { llm as llmCfg, protocol } from "@app/config/constants";
 import { current } from "@app/config/deployments";
 import { llmFromEnv } from "@app/llm";
 import { RoomStatus } from "@app/sdk";
@@ -119,8 +119,17 @@ type LiveRoom = {
   enrollBy: number;
 };
 
+/**
+ * Seconds between one forecaster's posts in a room, from the program's config. The program
+ * measures it on the chain clock, which trails wall time by about a second, so a post sent
+ * exactly on the boundary fails; the agents wait this margin longer.
+ */
+let minIntervalS: number = protocol.minIntervalS;
+const POST_MARGIN_S = 30;
+
 async function liveRooms(nowS: number): Promise<LiveRoom[]> {
   const config = await retried(() => reader.fetchConfig());
+  minIntervalS = config.minIntervalS;
   const out: LiveRoom[] = [];
   for (const entry of readRegistry()) {
     if (nowS >= entry.lockTs) continue;
@@ -323,7 +332,9 @@ async function runJob(job: Job, nowS: number): Promise<void> {
     if (dryRun) log(`${job.agent} ${job.room.entry.title}: no post (${why})`);
   };
   if (!fr && !dryRun) return;
-  if (fr?.posted && nowS - fr.lastPostTs.toNumber() < 600) return skip("posted here under 10 min ago");
+  if (fr?.posted && nowS - fr.lastPostTs.toNumber() < minIntervalS + POST_MARGIN_S) {
+    return skip("posted here under 10 min ago");
+  }
   if (job.room.lockTs - nowS < llmCfg.skipIfLockWithinS) return skip("too close to lock");
   const current = fr?.posted ? fr.q : job.room.m;
   const call = await callFor(job, current);
