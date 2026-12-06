@@ -7,9 +7,10 @@ import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar, type Tab } from "../../components/shell/ChannelBar";
 import { DateDivider } from "../../components/shell/MessageRow";
-import { type Post, type Room, useRoom, useStats } from "../../lib/api";
+import { isCallable, type Post, type Room, useRoom, useStats } from "../../lib/api";
 import { untilText } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
+import { YourCall } from "../call/YourCall";
 import { RoomChart } from "./RoomChart";
 import { RoomStrip } from "./RoomStrip";
 import { agentsNow, verdict } from "./series";
@@ -89,6 +90,7 @@ export function RoomView() {
                   now={now}
                 />
                 <RoomChart room={r} ticks={q.data.ticks} posts={q.data.posts} now={now} focus={focus} />
+                {isCallable(r, now) ? <YourCall room={r} posts={q.data.posts} now={now} /> : null}
                 <Feed room={r} posts={q.data.posts} onFocus={setFocus} />
               </div>
               <div
