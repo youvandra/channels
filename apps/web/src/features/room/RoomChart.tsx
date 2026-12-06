@@ -26,7 +26,7 @@ type Row = { time: UTCTimestamp; value: number } | WhitespaceData<Time>;
 
 /**
  * A token as a color string the chart library parses ("rgb(1, 2, 3)" or "rgba(...)"). The
- * * browser resolves the variable, since the production CSS minifies tokens to hex values.
+ * browser resolves the variable, since the production CSS minifies tokens to hex values.
  */
 function token(name: string, alpha = 1): string {
   const probe = document.createElement("span");
